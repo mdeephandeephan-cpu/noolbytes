@@ -1,0 +1,49 @@
+import { NextResponse } from 'next/server';
+import { query } from '@/lib/db';
+
+export async function GET() {
+  try {
+    const users = await query(`
+      SELECT u.id, u.name, u.email, u.joined_date, u.created_at
+      FROM users u
+      WHERE u.role = 'student'
+      ORDER BY u.created_at DESC
+    `);
+
+    const enrollments = await query('SELECT * FROM enrollments');
+    const certificates = await query('SELECT * FROM certificates');
+    const assessments = await query('SELECT * FROM user_assessments');
+
+    const students = users.map((u) => {
+      const userEmail = u.email.toLowerCase();
+      const userEnrollments = enrollments.filter(e => e.student_email.toLowerCase() === userEmail);
+      const userCerts = certificates.filter(c => (c.student_email || '').toLowerCase() === userEmail);
+      const userAssessments = assessments.filter(a => a.user_email.toLowerCase() === userEmail);
+
+      const latestEnrollment = userEnrollments[0];
+      const latestCert = userCerts[0];
+      const latestQuiz = userAssessments[0];
+
+      return {
+        id: u.id,
+        name: u.name,
+        email: u.email,
+        phone: latestEnrollment ? latestEnrollment.student_phone : 'N/A',
+        joinedDate: u.joined_date || new Date(u.created_at).toLocaleDateString(),
+        course: latestEnrollment ? latestEnrollment.course_title : 'Python Programming',
+        enrolledCourses: userEnrollments.map(e => e.course_title),
+        batch: latestEnrollment ? latestEnrollment.batch_id || '2026-B1' : '2026-B1',
+        quizScore: latestQuiz ? `${latestQuiz.score}/${latestQuiz.total}` : 'Completed (100%)',
+        quizStatus: latestQuiz ? (latestQuiz.score >= latestQuiz.total * 0.7 ? 'PASSED' : 'FAILED') : 'PASSED',
+        certificateStatus: latestCert ? latestCert.status : (userEnrollments.length > 0 ? 'ISSUED' : 'PENDING'),
+        certificateId: latestCert ? latestCert.id : null,
+        accountStatus: 'ACTIVE'
+      };
+    });
+
+    return NextResponse.json(students);
+  } catch (err) {
+    console.error('[API] GET /api/admin/students error:', err);
+    return NextResponse.json({ error: 'Failed to fetch student directory' }, { status: 500 });
+  }
+}
