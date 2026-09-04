@@ -6,10 +6,12 @@ import { Search, Filter, Clock, BookOpen, Star, ArrowRight, Award, Zap, Sparkles
 import { COURSES } from '../../data/mockData';
 import { api } from '../../services/api';
 import { useModal } from '../../context/ModalContext';
+import { useAuth } from '../../context/AuthContext';
 import SkillAssessmentModal from '../../components/SkillAssessmentModal';
 
 export default function Courses() {
-  const { openEnrollModal, openAssessmentModal } = useModal();
+  const { enrollInCourse, openAssessmentModal } = useModal();
+  const { user } = useAuth();
   const [coursesList, setCoursesList] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -154,6 +156,7 @@ export default function Courses() {
             {filteredCourses.map((course) => {
               const unlocked = unlockedDiscounts[course.id];
               const techList = Array.isArray(course.technologies) ? course.technologies : [];
+              const isEnrolled = (user?.enrolledCourses || []).some(c => c.title === course.title || c.id === (course.slug || course.id));
               return (
                 <div
                   key={course.id}
@@ -223,13 +226,24 @@ export default function Courses() {
                         <span className="truncate">Take Test</span>
                       </button>
 
-                      <button
-                        onClick={() => openEnrollModal(course.title, unlocked || null)}
-                        className="py-2.5 px-2 rounded-xl text-xs font-extrabold text-white bg-slate-900 hover:bg-slate-800 transition-colors shadow-sm flex items-center justify-center gap-1 cursor-pointer"
-                        title="Enroll directly without taking the quiz"
-                      >
-                        <span className="truncate">Enroll Now</span>
-                      </button>
+                      {isEnrolled ? (
+                        <Link
+                          href="/student/dashboard"
+                          className="py-2.5 px-2 rounded-xl text-xs font-black text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition-colors shadow-sm flex items-center justify-center gap-1 text-center"
+                          title="You are enrolled in this course — Go to Dashboard"
+                        >
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                          <span className="truncate">Enrolled</span>
+                        </Link>
+                      ) : (
+                        <button
+                          onClick={() => enrollInCourse(course.title, unlocked || null)}
+                          className="py-2.5 px-2 rounded-xl text-xs font-extrabold text-white bg-slate-900 hover:bg-slate-800 transition-colors shadow-sm flex items-center justify-center gap-1 cursor-pointer"
+                          title="Enroll directly in this course"
+                        >
+                          <span className="truncate">Enroll Now</span>
+                        </button>
+                      )}
                     </div>
                   </div>
                 </div>

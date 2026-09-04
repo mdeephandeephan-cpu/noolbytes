@@ -4,9 +4,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import Logo from './Logo';
-import { Menu, X, GraduationCap, ChevronDown, User } from 'lucide-react';
+import { Menu, X, ChevronDown, User } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { useModal } from '../context/ModalContext';
 
 export default function Navbar() {
   const [isScrolled, setIsScrolled] = useState(false);
@@ -14,7 +13,6 @@ export default function Navbar() {
   const [resourcesOpen, setResourcesOpen] = useState(false);
   const dropdownRef = useRef(null);
   const { user, logout } = useAuth();
-  const { openEnrollModal } = useModal();
   const pathname = usePathname();
 
   useEffect(() => {
@@ -165,29 +163,15 @@ export default function Navbar() {
           ) : (
             <Link
               href="/login"
-              className="px-4 py-2 rounded-xl text-sm font-semibold text-slate-700 hover:text-orange-600 hover:bg-orange-50 transition-all"
+              className="px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-600 hover:to-amber-700 shadow-md shadow-orange-500/20 hover:shadow-orange-500/30 transition-all"
             >
               Login
             </Link>
           )}
-
-          <button
-            onClick={() => openEnrollModal('Python Programming')}
-            className="px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-600 hover:to-amber-700 shadow-md shadow-orange-500/20 hover:shadow-orange-500/30 transition-all transform hover:-translate-y-0.5 active:translate-y-0 flex items-center gap-2"
-          >
-            <GraduationCap className="w-4 h-4" />
-            <span>Enroll Now</span>
-          </button>
         </div>
 
         {/* Mobile Hamburger Button */}
         <div className="lg:hidden flex items-center gap-2">
-          <button
-            onClick={() => openEnrollModal('Python Programming')}
-            className="px-3.5 py-1.5 rounded-lg text-xs font-bold text-white bg-orange-500 hover:bg-orange-600 transition-colors shadow-sm"
-          >
-            Enroll
-          </button>
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             className="p-2 text-slate-700 hover:text-orange-600 hover:bg-orange-50 rounded-lg transition-colors"
@@ -232,33 +216,35 @@ export default function Navbar() {
             </div>
           </div>
 
-          <div className="pt-4 border-t border-slate-200 flex items-center justify-between gap-3">
+          <div className="pt-4 border-t border-slate-200">
             {user ? (
-              <Link
-                href={user.role === 'admin' ? '/admin/dashboard' : '/student/dashboard'}
-                onClick={() => setMobileMenuOpen(false)}
-                className="flex-1 py-2.5 px-4 rounded-xl text-center font-semibold bg-slate-100 text-slate-800 border border-slate-200"
-              >
-                Dashboard ({user.name})
-              </Link>
+              <div className="space-y-2">
+                <Link
+                  href={user.role === 'admin' ? '/admin/dashboard' : '/student/dashboard'}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="block w-full py-2.5 px-4 rounded-xl text-center font-bold text-white bg-gradient-to-r from-orange-500 to-amber-600 shadow-md"
+                >
+                  Go to Dashboard ({user.name})
+                </Link>
+                <button
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    logout();
+                  }}
+                  className="block w-full py-2 px-4 rounded-xl text-center text-xs font-bold text-slate-500 hover:text-slate-800"
+                >
+                  Logout
+                </button>
+              </div>
             ) : (
               <Link
                 href="/login"
                 onClick={() => setMobileMenuOpen(false)}
-                className="flex-1 py-2.5 px-4 rounded-xl text-center font-semibold bg-slate-100 text-slate-700"
+                className="block w-full py-2.5 px-4 rounded-xl text-center font-bold text-white bg-gradient-to-r from-orange-500 to-amber-600 shadow-md"
               >
                 Login
               </Link>
             )}
-            <button
-              onClick={() => {
-                setMobileMenuOpen(false);
-                openEnrollModal('Python Programming');
-              }}
-              className="flex-1 py-2.5 px-4 rounded-xl text-center font-bold text-white bg-orange-500 hover:bg-orange-600 shadow-md"
-            >
-              Enroll Now
-            </button>
           </div>
         </div>
       )}

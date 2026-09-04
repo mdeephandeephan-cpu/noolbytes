@@ -8,7 +8,7 @@ import { useToast } from '../../context/ToastContext';
 import { useModal } from '../../context/ModalContext';
 import Logo from '../../components/Logo';
 import { Lock, Mail, User, ArrowRight, GraduationCap, AlertCircle, UserCheck, UserPlus, Eye, EyeOff, Loader2 } from 'lucide-react';
-import { MOCK_STUDENTS_DB } from '../../services/api';
+import { MOCK_STUDENTS_DB, api } from '../../services/api';
 
 function LoginFormContent() {
   const [isRegister, setIsRegister] = useState(false);
@@ -21,7 +21,7 @@ function LoginFormContent() {
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   
-  const { user, loginStudent, registerStudent } = useAuth();
+  const { user, loginStudent, registerStudent, addEnrolledCourse } = useAuth();
   const { showToast } = useToast();
   const { openEnrollModal, openAssessmentModal } = useModal();
   const router = useRouter();
@@ -45,43 +45,63 @@ function LoginFormContent() {
 
     if (currentUser) {
       setAlreadyLoggedIn(true);
-      // Immediately navigate back to requested target or dashboard
-      const targetBase = redirectPath || (currentUser.role === 'admin' ? '/admin/dashboard' : '/student/dashboard');
-      const targetUrl = action
-        ? `${targetBase}${targetBase.includes('?') ? '&' : '?'}action=${encodeURIComponent(action)}&course=${encodeURIComponent(courseParam || '')}`
-        : targetBase;
 
-      router.replace(targetUrl);
+      if (action === 'enroll' && courseParam) {
+        // Direct enrollment without any forms
+        api.submitEnrollment({
+          studentName: currentUser.name || 'Student',
+          studentEmail: currentUser.email,
+          courseTitle: courseParam,
+          discountApplied: 'None',
+          finalPrice: 'Standard Fee'
+        }).catch(() => {});
+        if (addEnrolledCourse) addEnrolledCourse(courseParam);
+        showToast(`Successfully enrolled in ${courseParam}!`, 'success');
+        router.replace('/student/dashboard');
+        return;
+      }
 
-      if (action === 'enroll') {
-        setTimeout(() => {
-          openEnrollModal(courseParam || 'Python Programming');
-        }, 300);
-      } else if (action === 'test') {
+      if (action === 'test') {
+        const targetBase = redirectPath || (currentUser.role === 'admin' ? '/admin/dashboard' : '/student/dashboard');
+        router.replace(targetBase);
         setTimeout(() => {
           openAssessmentModal({ title: courseParam || 'Python Programming' });
         }, 300);
+        return;
       }
+
+      const targetBase = redirectPath || (currentUser.role === 'admin' ? '/admin/dashboard' : '/student/dashboard');
+      router.replace(targetBase);
     }
-  }, [user, redirectPath, action, courseParam, router, openEnrollModal, openAssessmentModal]);
+  }, [user, redirectPath, action, courseParam, router, addEnrolledCourse, showToast, openAssessmentModal]);
 
   const handlePostAuthAction = (userObj) => {
-    const targetBase = redirectPath || (userObj?.role === 'admin' ? '/admin/dashboard' : '/student/dashboard');
-    const targetUrl = action
-      ? `${targetBase}${targetBase.includes('?') ? '&' : '?'}action=${encodeURIComponent(action)}&course=${encodeURIComponent(courseParam || '')}`
-      : targetBase;
+    if (action === 'enroll' && courseParam) {
+      // Direct enrollment on login / register without any forms
+      api.submitEnrollment({
+        studentName: userObj?.name || 'Student',
+        studentEmail: userObj?.email,
+        courseTitle: courseParam,
+        discountApplied: 'None',
+        finalPrice: 'Standard Fee'
+      }).catch(() => {});
+      if (addEnrolledCourse) addEnrolledCourse(courseParam);
+      showToast(`Successfully enrolled in ${courseParam}! Welcome to NOOLBYTES! 🎉`, 'success');
+      router.replace('/student/dashboard');
+      return;
+    }
 
-    router.replace(targetUrl);
-
-    if (action === 'enroll') {
-      setTimeout(() => {
-        openEnrollModal(courseParam || 'Python Programming');
-      }, 300);
-    } else if (action === 'test') {
+    if (action === 'test') {
+      const targetBase = redirectPath || (userObj?.role === 'admin' ? '/admin/dashboard' : '/student/dashboard');
+      router.replace(targetBase);
       setTimeout(() => {
         openAssessmentModal({ title: courseParam || 'Python Programming' });
       }, 300);
+      return;
     }
+
+    const targetBase = redirectPath || (userObj?.role === 'admin' ? '/admin/dashboard' : '/student/dashboard');
+    router.replace(targetBase);
   };
 
   const handleSubmit = async (e) => {
@@ -322,45 +342,6 @@ function LoginFormContent() {
             <ArrowRight className="w-4 h-4" />
           </button>
         </form>
-
-        {/* 1-Click Demo Accounts Quick Selector */}
-        {!isRegister && (
-          <div className="p-4 rounded-2xl bg-orange-50/60 border border-orange-200 text-xs text-slate-700 space-y-2.5 font-medium">
-            <div className="flex items-center justify-between">
-              <span className="font-bold text-orange-700 uppercase tracking-wider text-[10px] flex items-center gap-1">
-                <UserCheck className="w-3.5 h-3.5 text-orange-600" /> Quick Demo Student Accounts:
-              </span>
-              <span className="text-[10px] font-mono text-slate-400">Pass: student123</span>
-            </div>
-
-            <div className="grid grid-cols-2 gap-1.5">
-              {MOCK_STUDENTS_DB.map((s) => (
-                <button
-                  key={s.id}
-                  type="button"
-                  onClick={() => handleSelectDemoAccount(s.email)}
-                  className={`px-2.5 py-1.5 rounded-xl border text-[11px] font-bold text-left transition-all cursor-pointer ${
-                    email === s.email
-                      ? 'bg-orange-500 text-white border-orange-600 shadow-sm'
-                      : 'bg-white text-slate-800 border-slate-200 hover:bg-orange-100/50'
-                  }`}
-                >
-                  <div className="truncate">{s.name}</div>
-                  <div className={`text-[9px] font-mono truncate font-normal ${email === s.email ? 'text-orange-100' : 'text-slate-500'}`}>{s.email}</div>
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        <div className="pt-2 text-center border-t border-slate-100 text-xs">
-          <p className="text-slate-600 font-medium">
-            Are you an administrator?{' '}
-            <Link href="/admin/login" className="text-orange-600 font-bold hover:underline">
-              Admin Login
-            </Link>
-          </p>
-        </div>
       </div>
     </div>
   );

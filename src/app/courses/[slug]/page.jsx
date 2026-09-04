@@ -24,7 +24,10 @@ function CourseDetailsContent() {
 
   const [course, setCourse] = useState(null);
   const [openModule, setOpenModule] = useState(0);
-  const { openEnrollModal, openAssessmentModal } = useModal();
+  const { enrollInCourse, openAssessmentModal } = useModal();
+  const { user } = useAuth();
+
+  const isEnrolled = (user?.enrolledCourses || []).some(c => c.title === course?.title || c.id === slug);
 
   useEffect(() => {
     async function load() {
@@ -40,7 +43,7 @@ function CourseDetailsContent() {
   useEffect(() => {
     if (course && actionParam === 'enroll') {
       const timer = setTimeout(() => {
-        openEnrollModal(course.title);
+        enrollInCourse(course.title);
       }, 200);
       return () => clearTimeout(timer);
     } else if (course && actionParam === 'test') {
@@ -49,7 +52,7 @@ function CourseDetailsContent() {
       }, 200);
       return () => clearTimeout(timer);
     }
-  }, [course, actionParam, openEnrollModal, openAssessmentModal]);
+  }, [course, actionParam, enrollInCourse, openAssessmentModal]);
 
   if (!course) {
     return (
@@ -114,12 +117,22 @@ function CourseDetailsContent() {
               </div>
 
               <div className="space-y-3">
-                <button
-                  onClick={() => openEnrollModal(course.title)}
-                  className="w-full py-3.5 rounded-2xl text-sm font-extrabold text-white bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-600 hover:to-amber-700 shadow-lg shadow-orange-500/25 transition-all transform hover:-translate-y-0.5 cursor-pointer"
-                >
-                  Enroll Now
-                </button>
+                {isEnrolled ? (
+                  <Link
+                    href="/student/dashboard"
+                    className="w-full py-3.5 rounded-2xl text-sm font-black text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 shadow-md transition-all flex items-center justify-center gap-2"
+                  >
+                    <CheckCircle2 className="w-5 h-5 text-emerald-600" />
+                    <span>Already Enrolled — Go to Dashboard</span>
+                  </Link>
+                ) : (
+                  <button
+                    onClick={() => enrollInCourse(course.title)}
+                    className="w-full py-3.5 rounded-2xl text-sm font-extrabold text-white bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-600 hover:to-amber-700 shadow-lg shadow-orange-500/25 transition-all transform hover:-translate-y-0.5 cursor-pointer"
+                  >
+                    Enroll Now
+                  </button>
+                )}
 
                 <button
                   onClick={() => openAssessmentModal(course)}
