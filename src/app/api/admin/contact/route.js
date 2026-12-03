@@ -1,10 +1,14 @@
 import { NextResponse } from 'next/server';
 import { query, getInMemoryStore } from '@/lib/db';
+import { requireAdmin } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
-export async function GET() {
+export async function GET(request) {
+  const auth = requireAdmin(request);
+  if (!auth.authorized) return auth.response;
+
   const store = getInMemoryStore();
   let dbMessages = [];
 
@@ -41,8 +45,8 @@ export async function GET() {
     console.warn('[API] GET /api/admin/contact DB fallback:', err.message || err);
   }
 
-  // Combine memory records and MySQL records (unique by email + message)
-  const combined = [...store.contact, ...dbMessages];
+  // Combine MySQL records first (real AUTO_INCREMENT IDs) and fallback memory records
+  const combined = [...dbMessages, ...store.contact];
   const uniqueMap = new Map();
   combined.forEach((item) => {
     const key = `${(item.email || '').toLowerCase()}_${(item.message || '').trim()}`;
@@ -58,6 +62,9 @@ export async function GET() {
 }
 
 export async function PUT(request) {
+  const auth = requireAdmin(request);
+  if (!auth.authorized) return auth.response;
+
   try {
     const { id, status } = await request.json();
     if (!id || !status) {
@@ -82,6 +89,9 @@ export async function PUT(request) {
 }
 
 export async function DELETE(request) {
+  const auth = requireAdmin(request);
+  if (!auth.authorized) return auth.response;
+
   try {
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');

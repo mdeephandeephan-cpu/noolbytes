@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../context/AuthContext';
 import {
@@ -11,9 +12,6 @@ import {
   Brain,
   Rocket,
   CheckCircle2,
-  Users,
-  BookOpen,
-  Award,
   ArrowRight,
   Sparkles,
   ChevronRight,
@@ -22,20 +20,16 @@ import {
   Layers,
   Zap,
   PenTool,
-  Check,
   FolderGit2,
   Briefcase
 } from 'lucide-react';
-import { COURSES, PROJECTS, TESTIMONIALS, STATS } from '../data/mockData';
+import { TESTIMONIALS } from '../data/mockData';
 import { api } from '../services/api';
-import { useModal } from '../context/ModalContext';
 import WriteReviewModal from '../components/WriteReviewModal';
-import SkillAssessmentModal from '../components/SkillAssessmentModal';
 
-export default function Home({ onOpenEnroll }) {
+export default function Home() {
   const router = useRouter();
   const { user } = useAuth();
-  const { openEnrollModal, openAssessmentModal } = useModal();
 
   // If authenticated admin accidentally navigates back to Home page, safely redirect to /admin/dashboard
   useEffect(() => {
@@ -56,18 +50,13 @@ export default function Home({ onOpenEnroll }) {
       router.replace('/admin/dashboard');
     }
   }, [user, router]);
+
   const [activePipelineStep, setActivePipelineStep] = useState(2);
   const [testimonialIndex, setTestimonialIndex] = useState(0);
   const [isWriteReviewOpen, setIsWriteReviewOpen] = useState(false);
   const [reviewsList, setReviewsList] = useState(TESTIMONIALS);
-
-  const [activeAssessmentCourse, setActiveAssessmentCourse] = useState(null);
-  const [unlockedDiscounts, setUnlockedDiscounts] = useState({});
-
-  // Active step highlight for From Syntax to Success
   const [activeJourneyStep, setActiveJourneyStep] = useState(0);
 
-  // Fetch approved reviews from API
   const loadApprovedReviews = async () => {
     try {
       const data = await api.getTestimonials();
@@ -91,7 +80,6 @@ export default function Home({ onOpenEnroll }) {
     { name: 'Innovate', icon: Rocket, color: 'text-cyan-600 border-cyan-300 bg-cyan-50 shadow-cyan-200' },
   ];
 
-  // Auto-stepping interactive pipeline loop animation
   useEffect(() => {
     const timer = setInterval(() => {
       setActivePipelineStep((prev) => (prev + 1) % pipeline.length);
@@ -99,7 +87,6 @@ export default function Home({ onOpenEnroll }) {
     return () => clearInterval(timer);
   }, [pipeline.length]);
 
-  // Testimonials Auto Slide loop animation
   useEffect(() => {
     if (reviewsList.length === 0) return;
     const timer = setInterval(() => {
@@ -108,7 +95,6 @@ export default function Home({ onOpenEnroll }) {
     return () => clearInterval(timer);
   }, [reviewsList.length]);
 
-  // Auto loop through journey steps
   useEffect(() => {
     const journeyTimer = setInterval(() => {
       setActiveJourneyStep((prev) => (prev + 1) % 5);
@@ -116,7 +102,6 @@ export default function Home({ onOpenEnroll }) {
     return () => clearInterval(journeyTimer);
   }, []);
 
-  // Dynamic Overall Rating Calculation
   const avgRating = reviewsList.length > 0
     ? (reviewsList.reduce((acc, curr) => acc + (Number(curr.rating) || 5), 0) / reviewsList.length).toFixed(1)
     : '4.9';
@@ -135,84 +120,58 @@ export default function Home({ onOpenEnroll }) {
     'Machine Learning', 'Scikit-learn', 'Deep Learning', 'TensorFlow', 'Keras', 'AI Projects'
   ];
 
-  const handleScholarshipUnlocked = (courseObj, scoreResult) => {
-    setUnlockedDiscounts(prev => ({
-      ...prev,
-      [courseObj.id]: scoreResult
-    }));
-  };
-
-  const handleEnrollClick = (courseTitle = 'Python Programming') => {
-    if (onOpenEnroll) {
-      onOpenEnroll(courseTitle);
-    } else {
-      openEnrollModal(courseTitle);
-    }
-  };
+  const visibleTestimonialsCount = Math.min(3, reviewsList.length);
+  const joinHref = user?.role === 'student' ? '/student/dashboard' : '/login';
 
   return (
     <div className="space-y-24 pb-20 overflow-x-hidden">
-      
       {/* HERO SECTION WITH HANGING SIGN SWINGING ANIMATION */}
-      <section className="relative pt-6 lg:pt-12 pb-12 overflow-hidden">
-        
+      <section className="relative pt-8 lg:pt-12 pb-12 overflow-hidden">
         {/* Animated Radial Pulse Glow Background */}
-        <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[750px] h-[450px] bg-gradient-to-b from-orange-200/50 via-sky-100/30 to-transparent blur-[140px] rounded-full pointer-events-none animate-pulse-glow"></div>
+        <div
+          aria-hidden="true"
+          className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-[750px] h-[450px] bg-gradient-to-b from-orange-200/50 via-sky-100/30 to-transparent blur-[140px] rounded-full pointer-events-none animate-pulse-glow"
+        ></div>
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="text-center max-w-4xl mx-auto space-y-6">
-            
-            {/* REALISTIC PHYSICALLY SUSPENDED HANGING SIGN */}
-            <div className="flex flex-col items-center justify-center relative pt-2 z-20">
-              
-              {/* Swinging Parent Assembly */}
+            {/* PHYSICALLY SUSPENDED HANGING SIGN */}
+            <div className="flex flex-col items-center justify-center relative pt-3 z-20">
               <div className="relative inline-flex flex-col items-center animate-hanging-sign">
-                
-                {/* SVG Ropes Connected From Top Ceiling Pins to Sign Corners */}
                 <svg
-                  className="w-56 sm:w-80 h-10 sm:h-12 overflow-visible pointer-events-none"
+                  aria-hidden="true"
+                  className="w-48 sm:w-80 h-9 sm:h-12 overflow-visible pointer-events-none"
                   viewBox="0 0 300 48"
                   fill="none"
                   xmlns="http://www.w3.org/2000/svg"
                 >
-                  {/* Top Ceiling Anchor Pins */}
-                  <circle cx="50" cy="2" r="3.5" fill="#0F172A" />
-                  <circle cx="250" cy="2" r="3.5" fill="#0F172A" />
-
-                  {/* Left Flexible Curved Rope */}
+                  <circle cx="50" cy="4" r="3.5" fill="#0F172A" />
+                  <circle cx="250" cy="4" r="3.5" fill="#0F172A" />
                   <path
-                    d="M 50 2 C 55 20, 62 36, 68 46"
+                    d="M 50 4 C 55 20, 62 36, 68 46"
                     stroke="#FF6B00"
                     strokeWidth="2.5"
                     strokeLinecap="round"
                     className="drop-shadow-sm"
                   />
-
-                  {/* Right Flexible Curved Rope */}
                   <path
-                    d="M 250 2 C 245 20, 238 36, 232 46"
+                    d="M 250 4 C 245 20, 238 36, 232 46"
                     stroke="#FF6B00"
                     strokeWidth="2.5"
                     strokeLinecap="round"
                     className="drop-shadow-sm"
                   />
-
-                  {/* Sign Corner Anchor Rings */}
                   <circle cx="68" cy="46" r="3.5" fill="#FFFFFF" stroke="#FF6B00" strokeWidth="2" />
                   <circle cx="232" cy="46" r="3.5" fill="#FFFFFF" stroke="#FF6B00" strokeWidth="2" />
                 </svg>
 
-                {/* Banner Design */}
-                <div className="inline-flex items-center gap-2 px-5 sm:px-6 py-2 rounded-full bg-orange-50/90 border border-orange-200 text-orange-600 text-xs sm:text-sm font-bold uppercase tracking-wider shadow-md backdrop-blur-md -mt-1 relative">
-                  <Sparkles className="w-3.5 h-3.5 text-orange-500 animate-spin" style={{ animationDuration: '6s' }} />
+                <div className="inline-flex items-center gap-1.5 sm:gap-2 px-4 sm:px-6 py-2 rounded-full bg-orange-50/90 border border-orange-200 text-orange-600 text-[11px] sm:text-sm font-bold uppercase tracking-wider shadow-md backdrop-blur-md -mt-1 relative whitespace-nowrap">
+                  <Sparkles className="w-3.5 h-3.5 text-orange-500 animate-spin shrink-0" style={{ animationDuration: '6s' }} />
                   <span>NOOLBYTES = KNOWLEDGE × TECHNOLOGY</span>
                 </div>
-
               </div>
-
             </div>
 
-            {/* Entrance Animated Headline with Shimmer Text */}
             <h1 className="text-5xl sm:text-6xl lg:text-7xl font-extrabold text-[#0B132A] tracking-tight leading-[1.1] animate-fade-in-up">
               Build Your Future With{' '}
               <span className="inline-block">
@@ -221,17 +180,14 @@ export default function Home({ onOpenEnroll }) {
               </span>
             </h1>
 
-            {/* Animated Subheading */}
             <p className="text-xl sm:text-2xl font-bold text-[#FF6B00] tracking-wide animate-fade-in-up" style={{ animationDelay: '150ms' }}>
               Learn. Build. Innovate.
             </p>
 
-            {/* Animated Supporting Text */}
             <p className="text-slate-600 text-base sm:text-lg max-w-2xl mx-auto leading-relaxed font-medium animate-fade-in-up" style={{ animationDelay: '250ms' }}>
               Master programming, AI, Data Science, and modern technologies through practical learning, real-world projects, and industry-oriented training.
             </p>
 
-            {/* Animated CTA Buttons */}
             <div className="pt-4 flex flex-col sm:flex-row items-center justify-center gap-4 animate-fade-in-up" style={{ animationDelay: '350ms' }}>
               <Link
                 href="/courses"
@@ -240,38 +196,41 @@ export default function Home({ onOpenEnroll }) {
                 <span>Explore Courses</span>
                 <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
               </Link>
-              
-              <button
-                onClick={() => handleEnrollClick('Python Programming')}
-                className="w-full sm:w-auto px-8 py-3.5 rounded-2xl text-base font-bold text-slate-800 bg-white hover:bg-slate-50 border border-slate-200 shadow-sm transition-all transform hover:-translate-y-1 active:translate-y-0 flex items-center justify-center gap-2 group cursor-pointer"
+
+              <Link
+                href={joinHref}
+                className="w-full sm:w-auto px-8 py-3.5 rounded-2xl text-base font-bold text-slate-800 bg-white hover:bg-slate-50 border border-slate-200 shadow-sm transition-all transform hover:-translate-y-1 active:translate-y-0 flex items-center justify-center gap-2 group"
               >
                 <span>Join NOOLBYTES</span>
                 <Zap className="w-4 h-4 text-orange-500 group-hover:rotate-12 transition-transform" />
-              </button>
+              </Link>
             </div>
           </div>
 
           {/* ANIMATED PRACTICAL PIPELINE COMPONENT */}
           <div className="mt-16 max-w-5xl mx-auto animate-fade-in-up" style={{ animationDelay: '450ms' }}>
-            <div className="glass-card rounded-3xl p-6 sm:p-8 border border-slate-200/90 shadow-xl relative overflow-hidden bg-white hover:shadow-2xl transition-all duration-500">
-              
+            <div className="glass-card rounded-3xl p-5 sm:p-8 border border-slate-200/90 shadow-xl relative overflow-hidden bg-white hover:shadow-2xl transition-all duration-500">
               <div className="text-xs font-bold text-slate-500 uppercase tracking-widest text-center mb-6 flex items-center justify-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
                 <span>NOOLBYTES INTERACTIVE PRACTICAL PIPELINE</span>
               </div>
 
               {/* Pipeline Step Nodes */}
-              <div className="grid grid-cols-5 gap-2 sm:gap-4 relative z-10">
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 sm:gap-4 relative z-10">
                 {pipeline.map((step, idx) => {
                   const Icon = step.icon;
                   const isActive = activePipelineStep === idx;
+                  const isLast = idx === pipeline.length - 1;
                   return (
                     <button
+                      type="button"
                       key={step.name}
                       onClick={() => setActivePipelineStep(idx)}
-                      className={`flex flex-col items-center p-3 sm:p-5 rounded-2xl border transition-all duration-500 ${
+                      className={`flex flex-col items-center p-3.5 sm:p-5 rounded-2xl border transition-all duration-500 cursor-pointer ${
+                        isLast ? 'col-span-2 sm:col-span-1' : ''
+                      } ${
                         isActive
-                          ? `${step.color} shadow-xl scale-105 font-bold ring-2 ring-orange-400 -translate-y-1`
+                          ? `${step.color} shadow-xl sm:scale-105 font-bold ring-2 ring-orange-400 -translate-y-0.5`
                           : 'bg-slate-50 border-slate-200 text-slate-500 hover:border-slate-300 hover:text-slate-800'
                       }`}
                     >
@@ -292,27 +251,24 @@ export default function Home({ onOpenEnroll }) {
 
               {/* Terminal Code Output Bar */}
               <div className="mt-4 p-4 rounded-2xl bg-slate-900 border border-slate-800 text-xs sm:text-sm font-mono text-slate-200 flex items-center justify-between shadow-inner">
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 truncate">
                   <span className="text-orange-400 font-bold">$</span>
-                  <span>noolbytes run --stage=<strong className="text-orange-400">{pipeline[activePipelineStep].name.toLowerCase()}</strong></span>
-                  <span className="w-2 h-4 bg-orange-400 animate-pulse"></span>
+                  <span className="truncate">noolbytes run --stage=<strong className="text-orange-400">{pipeline[activePipelineStep].name.toLowerCase()}</strong></span>
+                  <span className="w-2 h-4 bg-orange-400 animate-pulse shrink-0"></span>
                 </div>
-                <span className="text-emerald-400 font-bold hidden sm:flex items-center gap-1">
+                <span className="text-emerald-400 font-bold hidden sm:flex items-center gap-1 shrink-0">
                   <CheckCircle2 className="w-4 h-4" /> Stage {activePipelineStep + 1} Active
                 </span>
               </div>
             </div>
           </div>
-
         </div>
       </section>
-
 
       {/* BRAND INTRODUCTION SECTION */}
       <section className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="glass-card glass-card-hover rounded-3xl p-8 sm:p-12 border border-slate-200 shadow-xl bg-gradient-to-r from-orange-50/40 via-white to-sky-50/40">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
-            
             <div className="space-y-6">
               <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-orange-100 border border-orange-200 text-orange-700 text-xs font-bold uppercase">
                 <span>Our Philosophy</span>
@@ -321,22 +277,21 @@ export default function Home({ onOpenEnroll }) {
                 Knowledge Meets Technology
               </h2>
               <p className="text-slate-600 text-base leading-relaxed">
-                "NOOLBYTES brings together the timeless power of knowledge with the limitless possibilities of technology. From programming fundamentals to Artificial Intelligence, we help learners transform knowledge into practical skills."
+                &ldquo;NOOLBYTES brings together the timeless power of knowledge with the limitless possibilities of technology. From programming fundamentals to Artificial Intelligence, we help learners transform knowledge into practical skills.&rdquo;
               </p>
-              
+
               <div className="grid grid-cols-2 gap-4 pt-4">
                 <div className="p-4 rounded-2xl bg-white border border-orange-200 shadow-sm hover:border-orange-400 transition-colors">
                   <span className="text-2xl font-black text-gradient-nool block">NOOL</span>
-                  <span className="text-xs text-slate-500 uppercase tracking-wider font-bold">Knowledge, Books & Heritage</span>
+                  <span className="text-xs text-slate-500 uppercase tracking-wider font-bold">Knowledge, Books &amp; Heritage</span>
                 </div>
                 <div className="p-4 rounded-2xl bg-white border border-sky-200 shadow-sm hover:border-sky-400 transition-colors">
                   <span className="text-2xl font-black text-gradient-bytes block">BYTES</span>
-                  <span className="text-xs text-slate-500 uppercase tracking-wider font-bold">Technology & Programming</span>
+                  <span className="text-xs text-slate-500 uppercase tracking-wider font-bold">Technology &amp; Programming</span>
                 </div>
               </div>
             </div>
 
-            {/* Visual Formula Card */}
             <div className="flex flex-col items-center justify-center p-8 rounded-3xl bg-slate-900 text-center space-y-6 shadow-2xl relative overflow-hidden group">
               <div className="absolute inset-0 bg-gradient-to-r from-orange-500/10 to-sky-500/10 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
               <div className="text-xs text-slate-400 font-mono uppercase tracking-widest">
@@ -352,16 +307,12 @@ export default function Home({ onOpenEnroll }) {
                 Knowledge + Technology = <span className="text-orange-400 font-extrabold">Innovation</span>
               </p>
             </div>
-
           </div>
         </div>
       </section>
 
-
-      {/* FROM SYNTAX TO SUCCESS SECTION (PREMIUM MODERN JOURNEY PIPELINE) */}
+      {/* FROM SYNTAX TO SUCCESS SECTION */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
-        
-        {/* SECTION TITLE & SUBTITLE */}
         <div className="text-center max-w-3xl mx-auto space-y-4">
           <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-orange-100 text-orange-700 border border-orange-200 text-xs font-extrabold uppercase tracking-widest">
             <Sparkles className="w-3.5 h-3.5 text-orange-600" />
@@ -384,22 +335,22 @@ export default function Home({ onOpenEnroll }) {
           </p>
         </div>
 
-        {/* 5-STEP JOURNEY PIPELINE CARDS GRID */}
         <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-6">
           {journeySteps.map((step, idx) => {
             const Icon = step.icon;
             const isActive = activeJourneyStep === idx;
             return (
-              <div
+              <button
+                type="button"
                 key={step.key}
                 onClick={() => setActiveJourneyStep(idx)}
-                className={`glass-card glass-card-hover rounded-3xl p-6 border flex flex-col justify-between space-y-4 shadow-sm transition-all duration-300 cursor-pointer ${
+                className={`glass-card glass-card-hover rounded-3xl p-6 border flex flex-col justify-between space-y-4 shadow-sm transition-all duration-300 cursor-pointer text-left h-full ${
                   isActive
                     ? 'border-orange-500 bg-orange-50/40 shadow-xl ring-2 ring-orange-400/50 transform -translate-y-1'
                     : 'border-slate-200 bg-white hover:border-orange-300'
                 }`}
               >
-                <div className="space-y-3">
+                <div className="space-y-3 w-full">
                   <div className="flex items-center justify-between">
                     <div className={`w-10 h-10 rounded-2xl flex items-center justify-center ${
                       isActive ? 'bg-orange-500 text-white' : 'bg-slate-100 text-slate-600'
@@ -415,28 +366,24 @@ export default function Home({ onOpenEnroll }) {
                   <p className="text-xs text-slate-600 leading-relaxed">{step.desc}</p>
                 </div>
 
-                <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
+                <div className="pt-2 border-t border-slate-100 flex items-center justify-between w-full">
                   <span className="text-[10px] font-extrabold text-orange-600 uppercase font-mono">{step.key}</span>
                   {isActive && <CheckCircle2 className="w-4 h-4 text-orange-600" />}
                 </div>
-              </div>
+              </button>
             );
           })}
         </div>
-
       </section>
 
-
-
-
-      {/* AI & DATA SCIENCE ROADMAP NODES WITH PULSE CONNECTOR */}
+      {/* AI & DATA SCIENCE ROADMAP NODES */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="glass-card rounded-3xl p-8 sm:p-12 border border-slate-200 bg-gradient-to-b from-white to-orange-50/30 shadow-xl">
           <div className="text-center max-w-3xl mx-auto space-y-4 mb-12">
             <span className="px-3.5 py-1 rounded-full bg-orange-100 text-orange-700 text-xs font-bold uppercase border border-orange-200">
               Interactive Path
             </span>
-            <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900">AI & Data Science Learning Roadmap</h2>
+            <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900">AI &amp; Data Science Learning Roadmap</h2>
             <p className="text-slate-600 text-sm sm:text-base">
               Follow our structured skill flow from basic Python fundamentals up to training advanced Deep Learning models and AI capstones.
             </p>
@@ -444,9 +391,11 @@ export default function Home({ onOpenEnroll }) {
 
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4">
             {aiRoadmapNodes.map((node, index) => (
-              <div key={node} className="flex flex-col items-center">
-                <div className="w-full p-4 rounded-2xl bg-white border border-slate-200 hover:border-orange-500 hover:bg-orange-50/60 text-center transition-all shadow-sm group transform hover:-translate-y-1">
-                  <span className="text-[10px] font-bold text-orange-600 font-mono block mb-1">STEP 0{index + 1}</span>
+              <div key={node} className="flex flex-col items-center h-full">
+                <div className="w-full h-full min-h-[76px] p-4 rounded-2xl bg-white border border-slate-200 hover:border-orange-500 hover:bg-orange-50/60 text-center transition-all shadow-sm group transform hover:-translate-y-1 flex flex-col justify-center">
+                  <span className="text-[10px] font-bold text-orange-600 font-mono block mb-1">
+                    STEP {String(index + 1).padStart(2, '0')}
+                  </span>
                   <span className="text-xs sm:text-sm font-bold text-slate-800 group-hover:text-orange-600">{node}</span>
                 </div>
               </div>
@@ -465,32 +414,30 @@ export default function Home({ onOpenEnroll }) {
         </div>
       </section>
 
-
       {/* WHAT OUR STUDENTS SAY */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12" id="testimonials">
-        
-        {/* Header & Rating Summary */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10" id="testimonials">
         <div className="text-center max-w-3xl mx-auto space-y-4">
           <div className="inline-flex flex-wrap items-center justify-center gap-3">
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold shadow-sm">
-              <div className="flex items-center gap-1 text-amber-500">
+              <div className="flex items-center gap-1 text-amber-500" aria-hidden="true">
                 <Star className="w-3.5 h-3.5 fill-current" />
                 <Star className="w-3.5 h-3.5 fill-current" />
                 <Star className="w-3.5 h-3.5 fill-current" />
                 <Star className="w-3.5 h-3.5 fill-current" />
                 <Star className="w-3.5 h-3.5 fill-current" />
               </div>
-              <span className="font-extrabold text-slate-900">{avgRating} / 5 ⭐</span>
+              <span className="font-extrabold text-slate-900">{avgRating} / 5</span>
               <span className="text-slate-400">•</span>
               <span className="text-slate-700 font-semibold">Based on {totalReviewsCount}+ Student Reviews</span>
             </div>
 
             <button
+              type="button"
               onClick={() => setIsWriteReviewOpen(true)}
               className="px-4 py-1.5 rounded-full bg-orange-500 hover:bg-orange-600 text-white text-xs font-extrabold shadow-sm transition-all flex items-center gap-1.5 transform hover:scale-105 active:scale-95 cursor-pointer"
             >
               <PenTool className="w-3.5 h-3.5" />
-              <span>✍️ Write a Review</span>
+              <span>Write a Review</span>
             </button>
           </div>
 
@@ -498,16 +445,15 @@ export default function Home({ onOpenEnroll }) {
             What Our Students Say
           </h2>
           <p className="text-slate-600 text-base sm:text-lg font-medium leading-relaxed">
-            Real experiences and honest feedback from the Noolbytes learning community.
+            Real experiences and honest feedback from the NOOLBYTES learning community.
           </p>
         </div>
 
-        {/* Carousel Slider Viewport with Navigation */}
-        <div className="relative">
-          
-          {/* Navigation Arrows */}
-          <div className="flex items-center justify-between absolute -top-14 right-0 gap-2">
+        <div className="space-y-6">
+          {/* Carousel Header Controls */}
+          <div className="flex items-center justify-end gap-2">
             <button
+              type="button"
               onClick={() => setTestimonialIndex((prev) => (prev === 0 ? reviewsList.length - 1 : prev - 1))}
               className="w-10 h-10 rounded-2xl bg-white border border-slate-200 text-slate-700 hover:text-orange-600 hover:border-orange-300 shadow-sm flex items-center justify-center transition-all active:scale-95 cursor-pointer"
               aria-label="Previous reviews"
@@ -515,6 +461,7 @@ export default function Home({ onOpenEnroll }) {
               <ChevronLeft className="w-5 h-5" />
             </button>
             <button
+              type="button"
               onClick={() => setTestimonialIndex((prev) => (prev + 1) % reviewsList.length)}
               className="w-10 h-10 rounded-2xl bg-white border border-slate-200 text-slate-700 hover:text-orange-600 hover:border-orange-300 shadow-sm flex items-center justify-center transition-all active:scale-95 cursor-pointer"
               aria-label="Next reviews"
@@ -523,10 +470,8 @@ export default function Home({ onOpenEnroll }) {
             </button>
           </div>
 
-          {/* Responsive Cards Grid Slider */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {[0, 1, 2].map((offset) => {
-              if (reviewsList.length === 0) return null;
+            {Array.from({ length: visibleTestimonialsCount }, (_, offset) => {
               const item = reviewsList[(testimonialIndex + offset) % reviewsList.length];
               return (
                 <div
@@ -535,14 +480,12 @@ export default function Home({ onOpenEnroll }) {
                 >
                   <div className="space-y-4">
                     <div className="flex items-center justify-between">
-                      {/* Star Rating */}
                       <div className="flex items-center gap-1 text-amber-400">
                         {[...Array(Number(item.rating) || 5)].map((_, i) => (
                           <Star key={i} className="w-4 h-4 fill-current" />
                         ))}
                       </div>
 
-                      {/* Verified Student Badge */}
                       {item.verified !== false && (
                         <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-extrabold uppercase">
                           <CheckCircle2 className="w-3 h-3 text-emerald-600" />
@@ -551,22 +494,22 @@ export default function Home({ onOpenEnroll }) {
                       )}
                     </div>
 
-                    {/* Review Text */}
                     <p className="text-slate-700 text-sm leading-relaxed font-medium italic">
-                      "{item.testimonial}"
+                      &ldquo;{item.testimonial}&rdquo;
                     </p>
                   </div>
 
-                  {/* Author Profile Footer */}
                   <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                      <img
+                      <Image
                         src={item.photo || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=200&q=80'}
                         alt={item.name}
+                        width={48}
+                        height={48}
                         className="w-12 h-12 rounded-full object-cover ring-2 ring-orange-400/40 shadow-sm shrink-0"
                       />
                       <div>
-                        <h4 className="text-sm font-bold text-slate-900">{item.name}</h4>
+                        <h3 className="text-sm font-bold text-slate-900">{item.name}</h3>
                         <p className="text-xs text-orange-600 font-bold">{item.course}</p>
                       </div>
                     </div>
@@ -580,10 +523,10 @@ export default function Home({ onOpenEnroll }) {
             })}
           </div>
 
-          {/* Dots / Indicators */}
-          <div className="flex items-center justify-center gap-2 pt-8">
+          <div className="flex items-center justify-center gap-2 pt-2">
             {reviewsList.map((_, idx) => (
               <button
+                type="button"
                 key={idx}
                 onClick={() => setTestimonialIndex(idx)}
                 className={`h-2.5 rounded-full transition-all duration-300 cursor-pointer ${
@@ -601,11 +544,11 @@ export default function Home({ onOpenEnroll }) {
           <div className="absolute bottom-0 left-0 w-80 h-80 bg-black/10 blur-3xl rounded-full pointer-events-none"></div>
 
           <div className="space-y-3 relative z-10">
-            <h3 className="text-3xl sm:text-5xl font-black text-white tracking-tight">
+            <h2 className="text-3xl sm:text-5xl font-black text-white tracking-tight">
               Ready to start your learning journey?
-            </h3>
+            </h2>
             <p className="text-orange-100 text-base sm:text-lg max-w-2xl mx-auto font-medium">
-              Join Noolbytes and turn your knowledge into real-world skills.
+              Join NOOLBYTES and turn your knowledge into real-world skills.
             </p>
           </div>
 
@@ -617,17 +560,16 @@ export default function Home({ onOpenEnroll }) {
               <span>Explore Courses</span>
               <ArrowRight className="w-5 h-5 text-orange-600" />
             </Link>
-            
-            <button
-              onClick={() => handleEnrollClick('Python Programming')}
-              className="w-full sm:w-auto px-8 py-4 rounded-2xl text-base font-extrabold text-white bg-slate-900/80 hover:bg-slate-900 border border-slate-700 shadow-xl transition-all transform hover:-translate-y-1 active:translate-y-0 flex items-center justify-center gap-2 cursor-pointer"
+
+            <Link
+              href={joinHref}
+              className="w-full sm:w-auto px-8 py-4 rounded-2xl text-base font-extrabold text-white bg-slate-900/80 hover:bg-slate-900 border border-slate-700 shadow-xl transition-all transform hover:-translate-y-1 active:translate-y-0 flex items-center justify-center gap-2"
             >
               <Zap className="w-4 h-4 text-orange-400" />
-              <span>Join Noolbytes</span>
-            </button>
+              <span>Join NOOLBYTES</span>
+            </Link>
           </div>
         </div>
-
       </section>
 
       {/* Write a Review Modal */}
@@ -636,7 +578,6 @@ export default function Home({ onOpenEnroll }) {
         onClose={() => setIsWriteReviewOpen(false)}
         onReviewSubmitted={loadApprovedReviews}
       />
-
     </div>
   );
 }

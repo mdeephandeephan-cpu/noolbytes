@@ -1,7 +1,12 @@
-'use client';
-
 import React from 'react';
-import { BookOpen, Cpu, Sparkles, Shield, Rocket, Target, Award, CheckCircle2, Linkedin, Github, Mail } from 'lucide-react';
+import Image from 'next/image';
+import { BookOpen, Cpu, Sparkles, Shield, Rocket, Target, Award, CheckCircle2, Mail } from 'lucide-react';
+
+export const metadata = {
+  title: 'About Us — The NOOLBYTES Story',
+  description: 'Learn how NOOLBYTES bridges foundational knowledge and practical technology through hands-on Python, AI, Data Science, and Full Stack training.',
+  alternates: { canonical: '/about' }
+};
 
 export default function About() {
   return (
@@ -91,13 +96,15 @@ export default function About() {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-10 items-center">
             
             {/* Founder Spotlight Card */}
-            <div className="lg:col-span-1 p-8 rounded-3xl bg-gradient-to-b from-orange-50 via-white to-orange-50/40 border-2 border-orange-200 text-center space-y-6 shadow-md relative overflow-hidden">
+            <div id="team" className="lg:col-span-1 p-8 rounded-3xl bg-gradient-to-b from-orange-50 via-white to-orange-50/40 border-2 border-orange-200 text-center space-y-6 shadow-md relative overflow-hidden">
               <div className="absolute top-0 right-0 w-24 h-24 bg-orange-200/40 rounded-full blur-xl pointer-events-none"></div>
 
               <div className="relative inline-block mx-auto">
-                <img
+                <Image
                   src="/images/deephan.jpg"
                   alt="M. DEEPHAN - Founder & Director"
+                  width={128}
+                  height={128}
                   className="w-32 h-32 rounded-full object-cover mx-auto ring-4 ring-orange-400 shadow-md"
                 />
                 <span className="absolute bottom-1 right-1 px-2 py-0.5 rounded-full bg-orange-500 text-white text-[10px] font-black uppercase tracking-wider shadow-sm">

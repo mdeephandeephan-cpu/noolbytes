@@ -21,15 +21,18 @@ export default function FaqPage() {
         </p>
       </section>
 
-      <div className="space-y-4">
+      <section className="space-y-4">
+        <h2 className="sr-only">Common Questions and Answers</h2>
         {FAQS.map((faq, idx) => (
           <div key={idx} className="glass-card rounded-2xl border border-slate-200 overflow-hidden bg-white shadow-sm transition-all">
             <button
+              type="button"
+              aria-expanded={openIndex === idx}
               onClick={() => setOpenIndex(openIndex === idx ? -1 : idx)}
-              className="w-full p-5 sm:p-6 text-left flex items-center justify-between gap-4 hover:bg-orange-50/40 transition-colors"
+              className="w-full p-5 sm:p-6 text-left flex items-center justify-between gap-4 hover:bg-orange-50/40 transition-colors cursor-pointer"
             >
               <span className="font-bold text-slate-900 text-base sm:text-lg">{faq.question}</span>
-              <ChevronDown className={`w-5 h-5 text-slate-400 transition-transform duration-200 ${openIndex === idx ? 'rotate-180 text-orange-500' : ''}`} />
+              <ChevronDown className={`w-5 h-5 text-slate-400 transition-transform duration-200 shrink-0 ${openIndex === idx ? 'rotate-180 text-orange-500' : ''}`} />
             </button>
 
             {openIndex === idx && (
@@ -39,7 +42,7 @@ export default function FaqPage() {
             )}
           </div>
         ))}
-      </div>
+      </section>
     </div>
   );
 }

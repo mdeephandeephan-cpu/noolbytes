@@ -1,10 +1,25 @@
 import { NextResponse } from 'next/server';
 import { query } from '@/lib/db';
+import { COURSES } from '@/data/mockData';
+import { requireAdmin } from '@/lib/auth';
+
+function safeJsonParse(value, fallback = []) {
+  if (!value) return fallback;
+  if (typeof value !== 'string') return value;
+  try {
+    return JSON.parse(value);
+  } catch {
+    return fallback;
+  }
+}
 
 export async function GET() {
   try {
     const rows = await query('SELECT * FROM courses ORDER BY created_at ASC');
-    
+    if (!Array.isArray(rows) || rows.length === 0) {
+      return NextResponse.json(COURSES);
+    }
+
     const courses = rows.map((c) => ({
       id: c.id,
       title: c.title,
@@ -18,38 +33,47 @@ export async function GET() {
       enrolledCount: c.enrolled_count,
       shortDescription: c.short_description,
       badge: c.badge,
-      technologies: c.technologies ? (typeof c.technologies === 'string' ? JSON.parse(c.technologies) : c.technologies) : [],
+      technologies: safeJsonParse(c.technologies, []),
       overview: c.overview,
-      topics: c.topics ? (typeof c.topics === 'string' ? JSON.parse(c.topics) : c.topics) : [],
-      curriculum: c.curriculum ? (typeof c.curriculum === 'string' ? JSON.parse(c.curriculum) : c.curriculum) : [],
-      projects: c.projects ? (typeof c.projects === 'string' ? JSON.parse(c.projects) : c.projects) : [],
-      outcomes: c.outcomes ? (typeof c.outcomes === 'string' ? JSON.parse(c.outcomes) : c.outcomes) : [],
+      topics: safeJsonParse(c.topics, []),
+      curriculum: safeJsonParse(c.curriculum, []),
+      projects: safeJsonParse(c.projects, []),
+      outcomes: safeJsonParse(c.outcomes, [])
     }));
 
     return NextResponse.json(courses);
   } catch (err) {
-    console.error('[API] /api/courses GET error:', err);
-    return NextResponse.json({ error: 'Database query failed' }, { status: 500 });
+    console.warn('[API] /api/courses GET fallback to catalog data:', err.message || err);
+    return NextResponse.json(COURSES, {
+      headers: { 'X-Data-Source': 'fallback' }
+    });
   }
 }
 
 export async function POST(request) {
+  const auth = requireAdmin(request);
+  if (!auth.authorized) return auth.response;
+
   try {
     const body = await request.json();
-    const { title, slug, level, duration, price, originalPrice, shortDescription, badge, technologies, overview, topics } = body;
-    
-    const courseId = slug || title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    const { title, slug, level, duration, price, originalPrice, shortDescription, badge, technologies, overview, topics } = body || {};
+
+    if (!title || !title.trim()) {
+      return NextResponse.json({ success: false, message: 'Course title is required.' }, { status: 400 });
+    }
+
+    const courseId = slug || title.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-');
     const cleanSlug = courseId;
 
     await query(
       `INSERT INTO courses (id, title, slug, level, duration, price, original_price, rating, enrolled_count, short_description, badge, technologies, overview, topics) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         courseId,
-        title,
+        title.trim(),
         cleanSlug,
         level || 'Beginner',
         duration || '8 Weeks',
-        price || '₹5,399',
+        price || '₹4,999',
         originalPrice || '₹8,999',
         4.9,
         0,
@@ -69,9 +93,15 @@ export async function POST(request) {
 }
 
 export async function PUT(request) {
+  const auth = requireAdmin(request);
+  if (!auth.authorized) return auth.response;
+
   try {
     const body = await request.json();
-    const { id, title, level, duration, price, originalPrice, shortDescription, badge, technologies } = body;
+    const { id, title, level, duration, price, originalPrice, shortDescription, badge, technologies } = body || {};
+    if (!id || !title) {
+      return NextResponse.json({ success: false, message: 'Course ID and title are required.' }, { status: 400 });
+    }
 
     await query(
       `UPDATE courses SET title = ?, level = ?, duration = ?, price = ?, original_price = ?, short_description = ?, badge = ?, technologies = ? WHERE id = ?`,
@@ -96,6 +126,9 @@ export async function PUT(request) {
 }
 
 export async function DELETE(request) {
+  const auth = requireAdmin(request);
+  if (!auth.authorized) return auth.response;
+
   try {
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');

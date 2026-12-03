@@ -63,7 +63,7 @@ export function AuthProvider({ children }) {
 
   const loginAdmin = async (email, password) => {
     const res = await api.loginAdmin(email, password);
-    if (res.success) {
+    if (res.success && res.user?.role === 'admin') {
       const adminUser = { ...res.user, role: 'admin' };
       if (typeof window !== 'undefined') {
         localStorage.setItem('noolbytes_user', JSON.stringify(adminUser));
@@ -116,6 +116,7 @@ export function AuthProvider({ children }) {
   const logout = () => {
     if (typeof window !== 'undefined') {
       localStorage.removeItem('noolbytes_user');
+      fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
     }
     setUser(null);
   };

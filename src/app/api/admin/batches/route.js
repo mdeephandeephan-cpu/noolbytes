@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { query } from '@/lib/db';
+import { requireAdmin } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -44,7 +45,10 @@ async function ensureBatchTables() {
   }
 }
 
-export async function GET() {
+export async function GET(request) {
+  const auth = requireAdmin(request);
+  if (!auth.authorized) return auth.response;
+
   try {
     await ensureBatchTables();
     const batches = await query('SELECT * FROM batches ORDER BY created_at DESC');
@@ -77,6 +81,9 @@ export async function GET() {
 }
 
 export async function POST(request) {
+  const auth = requireAdmin(request);
+  if (!auth.authorized) return auth.response;
+
   try {
     await ensureBatchTables();
     const body = await request.json();
@@ -133,6 +140,9 @@ export async function POST(request) {
 }
 
 export async function PUT(request) {
+  const auth = requireAdmin(request);
+  if (!auth.authorized) return auth.response;
+
   try {
     await ensureBatchTables();
     const body = await request.json();
@@ -203,6 +213,9 @@ export async function PUT(request) {
 }
 
 export async function DELETE(request) {
+  const auth = requireAdmin(request);
+  if (!auth.authorized) return auth.response;
+
   try {
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');

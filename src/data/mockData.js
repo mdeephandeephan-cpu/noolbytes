@@ -445,7 +445,7 @@ export const EVENTS = [
     date: 'Every Sunday (Recurring Weekly)',
     time: '10:00 AM - 1:00 PM IST',
     location: 'Live Interactive Online Stream',
-    speaker: 'M.DEEPHAN (Lead Instructor & Director)',
+    speaker: 'M. DEEPHAN (Lead Instructor & Director)',
     description: 'Weekly free Python live interactive online workshop for beginners and students. Master Python syntax, variables, loops, functions, and logic building from scratch.',
     image: 'https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?auto=format&fit=crop&w=800&q=80'
   },
@@ -540,7 +540,7 @@ export const BLOG_POSTS = [
     author: 'Dr. A. Rajesh',
     date: 'Feb 12, 2026',
     readTime: '7 min read',
-    image: 'https://images.unsplash.com/photo-1507146426996-ef05306b995a?auto=format&fit=crop&w=800&q=80',
+    image: 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=800&q=80',
     summary: 'Explore how computers learn from data without explicit programming, covering Supervised, Unsupervised, and Deep Learning.',
     content: `
       Machine Learning (ML) is a subset of Artificial Intelligence that allows computer algorithms to recognize patterns in historical data and make predictions on new data.
@@ -677,7 +677,7 @@ export const FAQS = [
   },
   {
     question: 'Will I receive a verified certificate?',
-    answer: 'Yes! Upon successful completion of course projects and assignments, you will receive a official NOOLBYTES certificate with a unique Certificate ID that can be publicly verified on our portal.'
+    answer: 'Yes! Upon successful completion of course projects and assignments, you will receive an official NOOLBYTES certificate with a unique Certificate ID that can be publicly verified on our portal.'
   },
   {
     question: 'Are real-world projects included in the curriculum?',

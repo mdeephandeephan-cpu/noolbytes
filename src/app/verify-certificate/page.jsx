@@ -68,11 +68,11 @@ function VerifyCertificateContent() {
     }
     return [
       'HTML5 and CSS3 Fundamentals',
-      'JavaScript Programming',
-      'Responsive Web Design',
-      'React Js Library',
-      'Firebase as Backend Service',
-      'Application Deployment'
+      'JavaScript ES6+ Programming',
+      'Responsive Web Design & Tailwind CSS',
+      'React.js Component Architecture',
+      'Node.js & Express REST APIs',
+      'SQL & Database Deployment'
     ];
   };
 
@@ -88,13 +88,14 @@ function VerifyCertificateContent() {
           Verify NOOLBYTES <span className="inline-block"><span className="text-[#FF6B00]">Certifi</span><span className="bg-gradient-to-r from-[#FF6B00] via-[#0088FF] to-[#0284C7] bg-clip-text text-transparent">cate</span></span>
         </h1>
         <p className="text-slate-600 text-base sm:text-lg max-w-2xl mx-auto leading-relaxed font-medium">
-          Enter an official Certificate ID (e.g., <code className="font-mono text-orange-600 font-bold bg-orange-50 px-2 py-0.5 rounded border border-orange-200">NB-2026-00125</code>) to instantly validate student credential authenticity.
+          Enter an official Certificate ID (e.g., <code className="font-mono text-orange-600 font-bold bg-orange-50 px-2 py-0.5 rounded border border-orange-200 whitespace-nowrap">NB-2026-00125</code>) to instantly validate student credential authenticity.
         </p>
       </section>
 
       {/* Search Input Box */}
       <section className="max-w-2xl mx-auto px-4 print:hidden">
-        <form onSubmit={handleVerify} className="glass-card rounded-3xl p-3 border border-slate-200 shadow-lg bg-white flex items-center gap-3">
+        <h2 className="sr-only">Certificate Lookup</h2>
+        <form onSubmit={handleVerify} className="glass-card rounded-3xl p-3 border border-slate-200 shadow-lg bg-white flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
           <div className="relative flex-grow">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
             <input
@@ -102,14 +103,14 @@ function VerifyCertificateContent() {
               required
               value={certId}
               onChange={(e) => setCertId(e.target.value)}
-              placeholder="Enter Certificate ID (e.g. NB-2026-00125)"
-              className="w-full pl-12 pr-4 py-3 bg-slate-50 border border-slate-200 focus:border-orange-500 rounded-2xl text-sm font-mono font-bold text-slate-900 placeholder-slate-400 outline-none uppercase"
+              placeholder="Certificate ID (e.g. NB-2026-00125)"
+              className="w-full pl-11 pr-3 py-3 bg-slate-50 border border-slate-200 focus:border-orange-500 rounded-2xl text-xs sm:text-sm font-mono font-bold text-slate-900 placeholder:normal-case placeholder-slate-400 outline-none uppercase"
             />
           </div>
           <button
             type="submit"
             disabled={loading}
-            className="px-6 py-3.5 bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-600 hover:to-amber-700 text-white font-bold text-sm rounded-2xl shadow-md shadow-orange-500/20 transition-all flex items-center gap-2 shrink-0"
+            className="px-6 py-3.5 bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-600 hover:to-amber-700 text-white font-bold text-sm rounded-2xl shadow-md shadow-orange-500/20 transition-all flex items-center justify-center gap-2 shrink-0 cursor-pointer"
           >
             <span>{loading ? 'Verifying...' : 'Verify Now'}</span>
           </button>
@@ -118,8 +119,9 @@ function VerifyCertificateContent() {
         <div className="mt-3 text-center text-xs text-slate-500">
           <span>Try sample Certificate ID: </span>
           <button
+            type="button"
             onClick={() => { setCertId('NB-2026-00125'); runVerification('NB-2026-00125'); }}
-            className="text-orange-600 font-mono font-bold hover:underline"
+            className="text-orange-600 font-mono font-bold hover:underline cursor-pointer"
           >
             NB-2026-00125
           </button>
@@ -201,12 +203,12 @@ function VerifyCertificateContent() {
                     <p className="font-bold text-slate-900 text-base">Dear {result.certificate.studentName},</p>
 
                     <p>
-                      This is to certify that <strong>Mr./Ms. {result.certificate.studentName}</strong> was part of the internship program in <strong>NOOLBYTES</strong> on a <strong>{result.certificate.courseName}</strong>, from <strong>27th February 2026 to 4th April 2026</strong>. He/She has successfully completed the internship program.
+                      This is to certify that <strong>Mr./Ms. {result.certificate.studentName}</strong> successfully completed the <strong>NOOLBYTES</strong> training &amp; internship program in <strong>{result.certificate.courseName}</strong> ({result.certificate.duration || '10 Weeks'}), issued on <strong>{result.certificate.issueDate || '2026'}</strong>.
                     </p>
 
                     {/* Technologies (Bulleted List Format) */}
                     <div className="space-y-2 pt-2">
-                      <h4 className="font-bold text-slate-900 text-base">Technologies</h4>
+                      <h3 className="font-bold text-slate-900 text-base">Technologies</h3>
                       <ul className="list-disc list-inside space-y-1 pl-2 text-xs font-mono text-slate-800">
                         {getCourseTechnologies(result.certificate.courseName).map((tech, tIdx) => (
                           <li key={tIdx}>{tech}</li>
@@ -216,21 +218,21 @@ function VerifyCertificateContent() {
 
                     {/* Learning Opportunities */}
                     <div className="space-y-2 pt-2">
-                      <h4 className="font-bold text-slate-900 text-base">Learning Opportunities:</h4>
-                      <p className="text-xs text-slate-600">This internship has provided you with the opportunity to:</p>
+                      <h3 className="font-bold text-slate-900 text-base">Learning Opportunities:</h3>
+                      <p className="text-xs text-slate-600">This program provided the learner with the opportunity to:</p>
                       <ul className="list-disc list-inside space-y-1 pl-2 text-xs text-slate-700 font-normal">
-                        <li>Gain industry experience and insights into Software industry.</li>
+                        <li>Gain practical industry experience and insights into the software industry.</li>
                         <li>Develop practical skills related to <strong>{result.certificate.courseName}</strong>.</li>
-                        <li>Work in a collaborative environment and expand your professional network.</li>
+                        <li>Work in a collaborative environment and expand their professional network.</li>
                       </ul>
                     </div>
 
                     <p className="pt-1 text-xs text-slate-600">
-                      During this internship program, we found this intern is sincere, hardworking and performance oriented.
+                      During this program, we found the learner to be sincere, hardworking, and performance-oriented.
                     </p>
 
                     <p className="text-xs text-slate-700">
-                      We wish <strong>{result.certificate.studentName}</strong> success for all his/her future endeavours.
+                      We wish <strong>{result.certificate.studentName}</strong> every success in all future endeavors.
                     </p>
                   </div>
 
@@ -240,10 +242,10 @@ function VerifyCertificateContent() {
                       <p className="font-medium text-slate-600">Yours Sincerely,</p>
                       <p className="font-bold text-slate-900 text-sm">For NOOLBYTES</p>
                       <div className="pt-2 font-serif italic text-2xl text-[#0B132B] font-bold tracking-wide">
-                        M.DEEPHAN
+                        M. DEEPHAN
                       </div>
-                      <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">LEAD INSTRUCTOR & DIRECTOR</p>
-                      <p className="text-[10px] italic text-slate-400 font-mono pt-1">"System Generated letter no need of Signature"</p>
+                      <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">LEAD INSTRUCTOR &amp; DIRECTOR</p>
+                      <p className="text-[10px] italic text-slate-400 font-mono pt-1">&ldquo;System-generated credential — digitally verified by NOOLBYTES.&rdquo;</p>
                     </div>
 
                     <div className="text-right space-y-1 font-mono">

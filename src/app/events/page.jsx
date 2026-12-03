@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import Image from 'next/image';
 import { EVENTS } from '../../data/mockData';
 import { Calendar, Monitor, User, CheckCircle2, Video, Sparkles, Zap, Gift } from 'lucide-react';
 import RegisterWorkshopModal from '../../components/RegisterWorkshopModal';
@@ -52,7 +53,7 @@ export default function Events({ onOpenEnroll }) {
             </h2>
             
             <p className="text-orange-100 text-sm sm:text-base font-medium leading-relaxed">
-              Every Sunday at <strong>10:00 AM IST</strong>, NOOLBYTES conducts a <strong>Free Live Python Workshop</strong>. Learn programming fundamentals, logic building, and live code examples hosted by Lead Instructor <strong>M.DEEPHAN</strong>.
+              Every Sunday at <strong>10:00 AM IST</strong>, NOOLBYTES conducts a <strong>Free Live Python Workshop</strong>. Learn programming fundamentals, logic building, and live code examples hosted by Lead Instructor <strong>M. DEEPHAN</strong>.
             </p>
           </div>
 
@@ -63,8 +64,9 @@ export default function Events({ onOpenEnroll }) {
             </div>
             
             <button
+              type="button"
               onClick={() => handleOpenRegisterModal(EVENTS[0])}
-              className="px-8 py-4 rounded-2xl bg-white hover:bg-orange-50 text-slate-900 font-extrabold text-sm shadow-xl transition-all transform hover:-translate-y-1 active:translate-y-0 flex items-center gap-2"
+              className="px-8 py-4 rounded-2xl bg-white hover:bg-orange-50 text-slate-900 font-extrabold text-sm shadow-xl transition-all transform hover:-translate-y-1 active:translate-y-0 flex items-center gap-2 cursor-pointer"
             >
               <Zap className="w-4 h-4 text-orange-500" />
               <span>Register Free Sunday Seat</span>
@@ -78,9 +80,10 @@ export default function Events({ onOpenEnroll }) {
         <div className="flex justify-center gap-4 border-b border-slate-200 pb-4">
           {['Upcoming', 'Past'].map((tab) => (
             <button
+              type="button"
               key={tab}
               onClick={() => setActiveTab(tab)}
-              className={`px-6 py-2 rounded-xl text-sm font-bold transition-all ${
+              className={`px-6 py-2 rounded-xl text-sm font-bold transition-all cursor-pointer ${
                 activeTab === tab
                   ? 'bg-orange-500 text-white shadow-md shadow-orange-500/20'
                   : 'bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200'
@@ -101,7 +104,13 @@ export default function Events({ onOpenEnroll }) {
               <div key={event.id} className={`glass-card rounded-3xl overflow-hidden border bg-white flex flex-col justify-between shadow-sm relative ${event.isFreeSunday ? 'border-2 border-orange-400 ring-2 ring-orange-200' : 'border-slate-200'}`}>
                 <div className="space-y-4">
                   <div className="h-52 overflow-hidden relative">
-                    <img src={event.image} alt={event.title} className="w-full h-full object-cover" />
+                    <Image
+                      src={event.image}
+                      alt={event.title}
+                      fill
+                      sizes="(max-width: 768px) 100vw, 50vw"
+                      className="object-cover"
+                    />
                     
                     {event.isFreeSunday ? (
                       <span className="absolute top-3 left-3 px-3 py-1 rounded-full text-xs font-black bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-lg flex items-center gap-1.5">

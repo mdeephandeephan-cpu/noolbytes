@@ -13,7 +13,7 @@ export async function POST(request) {
     const tokenHash = crypto.createHash('sha256').update(token.trim()).digest('hex');
 
     const rows = await query(
-      `SELECT * FROM password_resets WHERE token_hash = ? AND used = 'UNUSED' AND expires_at > NOW() LIMIT 1`,
+      `SELECT * FROM password_resets WHERE token_hash = ? AND used = 'UNUSED' AND expires_at > UTC_TIMESTAMP() LIMIT 1`,
       [tokenHash]
     );
 

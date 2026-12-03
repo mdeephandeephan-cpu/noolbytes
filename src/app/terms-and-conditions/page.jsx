@@ -1,6 +1,10 @@
-'use client';
-
 import React from 'react';
+
+export const metadata = {
+  title: 'Terms & Conditions',
+  description: 'Terms and conditions governing use of the NOOLBYTES learning platform and credentials.',
+  alternates: { canonical: '/terms-and-conditions' }
+};
 
 export default function TermsConditions() {
   return (

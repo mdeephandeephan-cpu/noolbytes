@@ -1,25 +1,32 @@
 import mysql from 'mysql2/promise';
+import { executeFallbackQuery } from '@/lib/localFallbackDb';
+
+const dbConfig = {
+  host: process.env.DB_HOST,
+  port: Number(process.env.DB_PORT) || 3306,
+  user: process.env.DB_USER,
+  password: process.env.DB_PASSWORD,
+  database: process.env.DB_NAME,
+  waitForConnections: true,
+  connectionLimit: Number(process.env.DB_CONNECTION_LIMIT) || 4,
+  queueLimit: 0,
+  connectTimeout: 8000,
+  enableKeepAlive: true,
+  keepAliveInitialDelay: 0
+};
+
+if (!dbConfig.host || !dbConfig.user || !dbConfig.database) {
+  console.warn('[DB] Missing DB_HOST, DB_USER, or DB_NAME environment variables.');
+}
 
 // Global singleton connection pool for Next.js to prevent ER_TOO_MANY_USER_CONNECTIONS
 if (!global._mysqlPool) {
-  global._mysqlPool = mysql.createPool({
-    host: process.env.DB_HOST || 'sql12.freesqldatabase.com',
-    port: Number(process.env.DB_PORT) || 3306,
-    user: process.env.DB_USER || 'sql12836314',
-    password: process.env.DB_PASSWORD || 'tezhT4mCTx',
-    database: process.env.DB_NAME || 'sql12836314',
-    waitForConnections: true,
-    connectionLimit: 2, // Low limit to respect FreeSQLDatabase max user connection limit
-    queueLimit: 0,
-    connectTimeout: 10000,
-    enableKeepAlive: true,
-    keepAliveInitialDelay: 0
-  });
+  global._mysqlPool = mysql.createPool(dbConfig);
 }
 
 const pool = global._mysqlPool;
 
-// Global fallback in-memory store so data is NEVER lost if MySQL pool is saturated
+// Global fallback in-memory store so submissions survive temporary DB outage
 if (!global._inMemorySubmissions) {
   global._inMemorySubmissions = {
     contact: [],
@@ -30,11 +37,45 @@ if (!global._inMemorySubmissions) {
   };
 }
 
+const FALLBACK_ERROR_CODES = new Set([
+  'ER_ACCESS_DENIED_ERROR',
+  'ER_DBACCESS_DENIED_ERROR',
+  'ER_BAD_DB_ERROR',
+  'ECONNREFUSED',
+  'ENOTFOUND',
+  'ETIMEDOUT',
+  'EHOSTUNREACH',
+  'ECONNRESET',
+  'PROTOCOL_CONNECTION_LOST'
+]);
+
+function isDbConnectionError(error) {
+  if (!error) return false;
+  if (FALLBACK_ERROR_CODES.has(error.code)) return true;
+  const msg = String(error.message || '');
+  return /access denied|econnrefused|enotfound|etimedout|connection lost/i.test(msg);
+}
+
 export async function query(sql, params) {
+  if (!dbConfig.host || !dbConfig.user || !dbConfig.database) {
+    return executeFallbackQuery(sql, params);
+  }
+
+  if (global._dbFallbackUntil && Date.now() < global._dbFallbackUntil) {
+    return executeFallbackQuery(sql, params);
+  }
+
   try {
     const [results] = await pool.execute(sql, params);
     return results;
   } catch (error) {
+    if (isDbConnectionError(error)) {
+      if (!global._dbFallbackUntil || Date.now() >= global._dbFallbackUntil) {
+        console.warn('[DB] MySQL unavailable, switching to persistent local fallback store:', error.message || error);
+      }
+      global._dbFallbackUntil = Date.now() + 60_000;
+      return executeFallbackQuery(sql, params);
+    }
     console.error('MySQL Query Error:', error.message || error);
     throw error;
   }

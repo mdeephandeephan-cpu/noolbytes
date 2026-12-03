@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { query, getInMemoryStore } from '@/lib/db';
+import { CERTIFICATES } from '@/data/mockData';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -13,7 +14,7 @@ export async function GET(request, { params }) {
   const cleanId = certId.trim().toUpperCase();
   const store = getInMemoryStore();
 
-  // 1. Check in-memory backup store first
+  // 1. Check in-memory store first
   const memCert = store.certificates.find(c => c.id && c.id.toUpperCase() === cleanId);
   if (memCert) {
     return NextResponse.json({
@@ -25,10 +26,10 @@ export async function GET(request, { params }) {
         courseName: memCert.course,
         batchName: memCert.batch || '2026-B1',
         issueDate: memCert.date,
-        duration: '10 Weeks (80 Hours)',
+        duration: memCert.duration || '10 Weeks (80 Hours)',
         grade: memCert.grade || 'Distinction',
         status: memCert.status || 'ISSUED',
-        instructor: memCert.instructor || 'M.DEEPHAN'
+        instructor: memCert.instructor || 'M. DEEPHAN'
       }
     }, {
       headers: { 'Cache-Control': 'no-store, max-age=0' }
@@ -52,21 +53,41 @@ export async function GET(request, { params }) {
           duration: c.duration || '10 Weeks (80 Hours)',
           grade: c.grade || 'Distinction',
           status: c.status || 'ISSUED',
-          instructor: c.instructor || 'M.DEEPHAN'
+          instructor: c.instructor || 'M. DEEPHAN'
         }
       }, {
         headers: { 'Cache-Control': 'no-store, max-age=0' }
       });
     }
 
+    // 3. Official showcase sample certificates
+    const sampleCert = CERTIFICATES.find(c => (c.certificateId || '').toUpperCase() === cleanId);
+    if (sampleCert) {
+      return NextResponse.json({ valid: true, certificate: sampleCert }, {
+        headers: { 'Cache-Control': 'no-store, max-age=0' }
+      });
+    }
+
     return NextResponse.json({
       valid: false,
-      message: 'Certificate not found. Please verify the ID and try again.'
+      message: `Certificate ID "${certId}" was not found in our verification registry. Please check the ID and try again.`
     }, {
+      status: 404,
       headers: { 'Cache-Control': 'no-store, max-age=0' }
     });
   } catch (err) {
-    console.error('[API] /api/certificates/verify error:', err.message || err);
-    return NextResponse.json({ valid: false, message: 'Certificate verification registry error.' }, { status: 500 });
+    console.warn('[API] /api/certificates/verify DB fallback:', err.message || err);
+
+    const sampleCert = CERTIFICATES.find(c => (c.certificateId || '').toUpperCase() === cleanId);
+    if (sampleCert) {
+      return NextResponse.json({ valid: true, certificate: sampleCert }, {
+        headers: { 'Cache-Control': 'no-store, max-age=0', 'X-Data-Source': 'sample-fallback' }
+      });
+    }
+
+    return NextResponse.json({
+      valid: false,
+      message: 'Certificate verification registry is temporarily unavailable. Please try again shortly.'
+    }, { status: 503 });
   }
 }

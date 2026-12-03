@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { TESTIMONIALS } from '../../data/mockData';
 import { Star, CheckCircle2, ArrowRight, Zap, PenTool } from 'lucide-react';
 import { api } from '../../services/api';
@@ -38,24 +39,25 @@ export default function Testimonials() {
       <section className="max-w-4xl mx-auto px-4 text-center space-y-4">
         <div className="inline-flex flex-wrap items-center justify-center gap-3">
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold shadow-sm">
-            <div className="flex items-center gap-1 text-amber-500">
+            <div className="flex items-center gap-1 text-amber-500" aria-hidden="true">
               <Star className="w-3.5 h-3.5 fill-current" />
               <Star className="w-3.5 h-3.5 fill-current" />
               <Star className="w-3.5 h-3.5 fill-current" />
               <Star className="w-3.5 h-3.5 fill-current" />
               <Star className="w-3.5 h-3.5 fill-current" />
             </div>
-            <span className="font-extrabold text-slate-900">{avgRating} / 5 ⭐</span>
+            <span className="font-extrabold text-slate-900">{avgRating} / 5</span>
             <span className="text-slate-400">•</span>
             <span className="text-slate-700 font-semibold">Based on {totalReviewsCount}+ Student Reviews</span>
           </div>
 
           <button
+            type="button"
             onClick={() => setIsWriteReviewOpen(true)}
-            className="px-4 py-1.5 rounded-full bg-orange-500 hover:bg-orange-600 text-white text-xs font-extrabold shadow-sm transition-all flex items-center gap-1.5 transform hover:scale-105 active:scale-95"
+            className="px-4 py-1.5 rounded-full bg-orange-500 hover:bg-orange-600 text-white text-xs font-extrabold shadow-sm transition-all flex items-center gap-1.5 transform hover:scale-105 active:scale-95 cursor-pointer"
           >
             <PenTool className="w-3.5 h-3.5" />
-            <span>✍️ Write a Review</span>
+            <span>Write a Review</span>
           </button>
         </div>
 
@@ -63,12 +65,13 @@ export default function Testimonials() {
           What Our <span className="inline-block"><span className="text-[#FF6B00]">Students</span><span className="bg-gradient-to-r from-[#FF6B00] via-[#0088FF] to-[#0284C7] bg-clip-text text-transparent"> Say</span></span>
         </h1>
         <p className="text-slate-600 text-base sm:text-lg max-w-2xl mx-auto leading-relaxed font-medium">
-          Real experiences and honest feedback from the Noolbytes learning community.
+          Real experiences and honest feedback from the NOOLBYTES learning community.
         </p>
       </section>
 
       {/* Testimonial Cards Grid */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <h2 className="sr-only">Student Reviews</h2>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {reviewsList.map((item) => (
             <div
@@ -95,16 +98,18 @@ export default function Testimonials() {
 
                 {/* Review Text */}
                 <p className="text-slate-700 text-sm leading-relaxed font-medium italic">
-                  "{item.testimonial}"
+                  &ldquo;{item.testimonial}&rdquo;
                 </p>
               </div>
 
               {/* Author Profile Footer */}
               <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <img
+                  <Image
                     src={item.photo || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=200&q=80'}
                     alt={item.name}
+                    width={48}
+                    height={48}
                     className="w-12 h-12 rounded-full object-cover ring-2 ring-orange-400/40 shadow-sm shrink-0"
                   />
                   <div>

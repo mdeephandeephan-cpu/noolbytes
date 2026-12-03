@@ -13,7 +13,7 @@ export default function Logo({ size = 'md', showText = true, className = '', hre
   const currentSize = sizes[size] || sizes.md;
 
   return (
-    <Link href={href} className={`inline-flex items-center gap-2.5 group cursor-pointer ${className}`}>
+    <Link href={href} aria-label="NOOLBYTES" className={`inline-flex items-center gap-2.5 group cursor-pointer ${className}`}>
       {/* SVG Icon representing the Logo: Book Scroll + Circuit Tree + </> Code */}
       <div className={`relative flex items-center justify-center ${currentSize.icon}`}>
         <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full h-full drop-shadow-md">
@@ -68,7 +68,7 @@ export default function Logo({ size = 'md', showText = true, className = '', hre
 
       {/* Brand Typography matching uploaded logo: Nool (Orange) + bytes (Blue) */}
       {showText && (
-        <span className={`font-bold tracking-tight ${currentSize.text} leading-none flex items-center`}>
+        <span aria-hidden="true" className={`font-bold tracking-tight ${currentSize.text} leading-none flex items-center`}>
           <span className="text-[#F97316] font-extrabold group-hover:text-[#FB923C] transition-colors">Nool</span>
           <span className="text-[#0284C7] font-bold group-hover:text-[#38BDF8] transition-colors">bytes</span>
         </span>

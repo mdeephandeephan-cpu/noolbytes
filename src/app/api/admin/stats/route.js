@@ -1,7 +1,14 @@
 import { NextResponse } from 'next/server';
 import { query } from '@/lib/db';
+import { requireAdmin } from '@/lib/auth';
 
-export async function GET() {
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+
+export async function GET(request) {
+  const auth = requireAdmin(request);
+  if (!auth.authorized) return auth.response;
+
   try {
     const [userCount] = await query("SELECT COUNT(*) AS total FROM users WHERE role = 'student'");
     const [courseCount] = await query("SELECT COUNT(*) AS total FROM courses");
@@ -16,17 +23,17 @@ export async function GET() {
     const [avgRating] = await query("SELECT AVG(rating) AS avg_rate FROM testimonials WHERE status = 'approved'");
 
     return NextResponse.json({
-      totalStudents: userCount[0]?.total || 0,
-      totalCourses: courseCount[0]?.total || 0,
-      totalBatches: batchCount[0]?.total || 0,
-      totalEnrollments: enrollmentCount[0]?.total || 0,
-      totalQuizzes: quizCourseCount[0]?.total || 0,
-      totalQuizAttempts: quizAttemptCount[0]?.total || 0,
-      passedStudents: passedCount[0]?.total || 0,
-      failedStudents: failedCount[0]?.total || 0,
-      certificatesIssued: certCount[0]?.total || 0,
-      reviewsReceived: reviewCount[0]?.total || 0,
-      avgReviewRating: avgRating[0]?.avg_rate ? Number(avgRating[0].avg_rate).toFixed(1) : '5.0'
+      totalStudents: Number(userCount?.total) || 0,
+      totalCourses: Number(courseCount?.total) || 0,
+      totalBatches: Number(batchCount?.total) || 0,
+      totalEnrollments: Number(enrollmentCount?.total) || 0,
+      totalQuizzes: Number(quizCourseCount?.total) || 0,
+      totalQuizAttempts: Number(quizAttemptCount?.total) || 0,
+      passedStudents: Number(passedCount?.total) || 0,
+      failedStudents: Number(failedCount?.total) || 0,
+      certificatesIssued: Number(certCount?.total) || 0,
+      reviewsReceived: Number(reviewCount?.total) || 0,
+      avgReviewRating: avgRating?.avg_rate ? Number(avgRating.avg_rate).toFixed(1) : '5.0'
     });
   } catch (err) {
     console.error('[API] GET /api/admin/stats error:', err);

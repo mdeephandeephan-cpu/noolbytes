@@ -30,7 +30,20 @@ export default function SkillAssessmentModal({ isOpen, onClose, course, onEnroll
 
   const trackKey = getTrackKey(course);
   const fallbackQuestions = ASSESSMENT_QUESTIONS[trackKey] || ASSESSMENT_QUESTIONS.python;
-  const basePriceNumber = TRACK_BASE_PRICES[trackKey] || 8999;
+  const basePriceNumber = TRACK_BASE_PRICES[trackKey] || 4999;
+
+  const renderFormattedText = (text = '') => {
+    const parts = String(text).split(/(`[^`]+`)/g);
+    return parts.map((part, i) =>
+      part.startsWith('`') && part.endsWith('`') ? (
+        <code key={i} className="px-1.5 py-0.5 mx-0.5 rounded bg-slate-200/80 text-orange-700 font-mono text-xs sm:text-sm font-bold">
+          {part.slice(1, -1)}
+        </code>
+      ) : (
+        <React.Fragment key={i}>{part}</React.Fragment>
+      )
+    );
+  };
 
   useEffect(() => {
     if (isOpen && course) {
@@ -76,64 +89,68 @@ export default function SkillAssessmentModal({ isOpen, onClose, course, onEnroll
     }
   };
 
-  const calculateResult = () => {
+  const calculateResult = async () => {
+    // Submit answers to server-side grader (falls back cleanly to local answer key if DB is offline)
     let correctCount = 0;
-    activeQuestions.forEach((q, idx) => {
-      if (userAnswers[idx] === q.correct) {
-        correctCount++;
-      }
+    let totalCount = activeQuestions.length;
+    let discountPercent = 0;
+    let basePriceString = `₹${basePriceNumber.toLocaleString('en-IN')}`;
+    let finalPriceString = basePriceString;
+    let discountAmountStr = '₹0';
+
+    const apiRes = await api.submitAssessment({
+      userEmail: user?.email || 'guest@noolbytes.com',
+      courseId: course.id,
+      track: course.title,
+      answers: userAnswers
     });
 
-    let discountPercent = 0;
-    let tierName = 'Base Tier';
-    let tierBadgeColor = 'bg-slate-100 text-slate-700 border-slate-200';
-
-    if (correctCount >= Math.floor(activeQuestions.length * 0.8)) {
-      discountPercent = 40;
-      tierName = '🥇 40% Scholarship Discount Unlocked!';
-      tierBadgeColor = 'bg-amber-50 text-amber-800 border-amber-300';
-    } else if (correctCount >= Math.floor(activeQuestions.length * 0.5)) {
-      discountPercent = 25;
-      tierName = '🥈 25% Scholarship Discount Unlocked!';
-      tierBadgeColor = 'bg-sky-50 text-sky-800 border-sky-300';
-    } else if (correctCount >= Math.floor(activeQuestions.length * 0.3)) {
-      discountPercent = 10;
-      tierName = '🥉 10% Scholarship Discount Unlocked!';
-      tierBadgeColor = 'bg-orange-50 text-orange-800 border-orange-300';
+    if (apiRes && apiRes.gradedResult) {
+      correctCount = apiRes.gradedResult.score;
+      totalCount = apiRes.gradedResult.total;
+      discountPercent = apiRes.gradedResult.discountPercent;
+      discountAmountStr = apiRes.gradedResult.discountAmount;
+      basePriceString = apiRes.gradedResult.basePrice;
+      finalPriceString = apiRes.gradedResult.finalPrice;
     } else {
-      discountPercent = 0;
-      tierName = 'Standard Base Fee (0% Off)';
+      const localKey = fallbackQuestions;
+      activeQuestions.forEach((q, idx) => {
+        const expected = q.correct !== undefined ? q.correct : localKey[idx]?.correct;
+        if (userAnswers[idx] === expected) correctCount++;
+      });
+      if (correctCount >= Math.floor(totalCount * 0.8)) discountPercent = 40;
+      else if (correctCount >= Math.floor(totalCount * 0.5)) discountPercent = 25;
+      else if (correctCount >= Math.floor(totalCount * 0.3)) discountPercent = 10;
+
+      const discountAmount = Math.round(basePriceNumber * (discountPercent / 100));
+      const finalPriceNumber = basePriceNumber - discountAmount;
+      discountAmountStr = `₹${discountAmount.toLocaleString('en-IN')}`;
+      finalPriceString = `₹${finalPriceNumber.toLocaleString('en-IN')}`;
     }
 
-    const discountAmount = Math.round(basePriceNumber * (discountPercent / 100));
-    const finalPriceNumber = basePriceNumber - discountAmount;
-    
-    const basePriceString = `₹${basePriceNumber.toLocaleString('en-IN')}`;
-    const finalPriceString = `₹${finalPriceNumber.toLocaleString('en-IN')}`;
+    let tierName = 'Standard Base Fee (0% Off)';
+    let tierBadgeColor = 'bg-slate-100 text-slate-700 border-slate-200';
+    if (discountPercent === 40) {
+      tierName = '🥇 40% Scholarship Discount Unlocked!';
+      tierBadgeColor = 'bg-amber-50 text-amber-800 border-amber-300';
+    } else if (discountPercent === 25) {
+      tierName = '🥈 25% Scholarship Discount Unlocked!';
+      tierBadgeColor = 'bg-sky-50 text-sky-800 border-sky-300';
+    } else if (discountPercent === 10) {
+      tierName = '🥉 10% Scholarship Discount Unlocked!';
+      tierBadgeColor = 'bg-orange-50 text-orange-800 border-orange-300';
+    }
 
-    const res = {
+    setScoreResult({
       score: correctCount,
-      total: activeQuestions.length,
+      total: totalCount,
       discountPercent,
-      discountAmount: `₹${discountAmount.toLocaleString('en-IN')}`,
+      discountAmount: discountAmountStr,
       basePrice: basePriceString,
       finalPrice: finalPriceString,
       tierName,
       tierBadgeColor
-    };
-
-    // Save score in MySQL database
-    api.submitAssessment({
-      userEmail: user?.email || 'guest@noolbytes.com',
-      track: course.title,
-      score: correctCount,
-      total: activeQuestions.length,
-      discount: `${discountPercent}% OFF Unlocked`,
-      basePrice: basePriceString,
-      finalPrice: finalPriceString
     });
-
-    setScoreResult(res);
     setIsCompleted(true);
   };
 
@@ -152,8 +169,10 @@ export default function SkillAssessmentModal({ isOpen, onClose, course, onEnroll
         
         {/* Close Button */}
         <button
+          type="button"
+          aria-label="Close skill assessment"
           onClick={onClose}
-          className="absolute top-5 right-5 text-slate-400 hover:text-slate-800 p-1.5 rounded-xl hover:bg-slate-100 transition-colors"
+          className="absolute top-5 right-5 text-slate-400 hover:text-slate-800 p-1.5 rounded-xl hover:bg-slate-100 transition-colors cursor-pointer"
         >
           <X className="w-5 h-5" />
         </button>
@@ -194,7 +213,7 @@ export default function SkillAssessmentModal({ isOpen, onClose, course, onEnroll
             {/* Question Box */}
             <div className="glass-card rounded-2xl p-6 border border-slate-200 bg-slate-50/60 space-y-4">
               <span className="text-xs font-extrabold text-orange-600 font-mono block">QUESTION {currentQuestionIndex + 1}</span>
-              <h4 className="text-base sm:text-lg font-bold text-slate-900 leading-snug">{currentQ.question}</h4>
+              <h4 className="text-base sm:text-lg font-bold text-slate-900 leading-snug">{renderFormattedText(currentQ.question)}</h4>
 
               {/* Options Grid */}
               <div className="space-y-3 pt-2">
@@ -202,6 +221,7 @@ export default function SkillAssessmentModal({ isOpen, onClose, course, onEnroll
                   const isSelected = selectedOption === oIdx;
                   return (
                     <button
+                      type="button"
                       key={oIdx}
                       onClick={() => handleSelectOption(oIdx)}
                       className={`w-full text-left p-4 rounded-2xl border text-sm font-semibold transition-all duration-200 flex items-center justify-between ${
@@ -211,12 +231,12 @@ export default function SkillAssessmentModal({ isOpen, onClose, course, onEnroll
                       }`}
                     >
                       <div className="flex items-center gap-3">
-                        <span className={`w-7 h-7 rounded-xl flex items-center justify-center text-xs font-bold font-mono border ${
+                        <span className={`w-7 h-7 rounded-xl flex items-center justify-center text-xs font-bold font-mono border shrink-0 ${
                           isSelected ? 'bg-orange-500 text-white border-orange-500' : 'bg-slate-100 text-slate-600 border-slate-200'
                         }`}>
                           {String.fromCharCode(65 + oIdx)}
                         </span>
-                        <span>{opt}</span>
+                        <span>{renderFormattedText(opt)}</span>
                       </div>
                       {isSelected && <CheckCircle2 className="w-5 h-5 text-orange-600 shrink-0" />}
                     </button>

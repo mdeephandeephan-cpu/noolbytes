@@ -21,7 +21,7 @@ export default function TechBackgroundAnimation() {
   ];
 
   return (
-    <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden select-none">
+    <div aria-hidden="true" className="fixed inset-0 pointer-events-none z-0 overflow-hidden select-none">
       {bgElements.map((elem, idx) => (
         <span
           key={idx}

@@ -1,9 +1,14 @@
-'use client';
-
 import React from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { BLOG_POSTS } from '../../data/mockData';
-import { Calendar, User, ArrowRight, BookOpen } from 'lucide-react';
+import { Calendar, User, ArrowRight } from 'lucide-react';
+
+export const metadata = {
+  title: 'Tech Blog & Knowledge Hub',
+  description: 'Technical articles, programming roadmaps, and AI engineering guides by NOOLBYTES instructors.',
+  alternates: { canonical: '/blog' }
+};
 
 export default function Blog() {
   return (
@@ -21,12 +26,19 @@ export default function Blog() {
       </section>
 
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <h2 className="sr-only">Latest Technical Articles</h2>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {BLOG_POSTS.map((post) => (
-            <div key={post.id} className="glass-card glass-card-hover rounded-3xl p-6 border border-slate-200 bg-white space-y-6 shadow-sm flex flex-col justify-between">
+            <article key={post.id} className="glass-card glass-card-hover rounded-3xl p-6 border border-slate-200 bg-white space-y-6 shadow-sm flex flex-col justify-between">
               <div className="space-y-4">
                 <div className="h-48 overflow-hidden rounded-2xl relative">
-                  <img src={post.image} alt={post.title} className="w-full h-full object-cover" />
+                  <Image
+                    src={post.image}
+                    alt={post.title}
+                    fill
+                    sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                    className="object-cover"
+                  />
                   <span className="absolute top-3 left-3 px-3 py-1 rounded-full text-xs font-bold bg-slate-900/80 text-orange-400 backdrop-blur-md">
                     {post.category}
                   </span>
@@ -38,9 +50,11 @@ export default function Blog() {
                 </div>
 
                 <h3 className="text-xl font-bold text-slate-900 hover:text-orange-600 transition-colors">
-                  {post.title}
+                  <Link href={`/blog/${post.id}`}>{post.title}</Link>
                 </h3>
-                <p className="text-slate-600 text-xs leading-relaxed font-normal line-clamp-3">{post.excerpt}</p>
+                <p className="text-slate-600 text-xs leading-relaxed font-normal line-clamp-3">
+                  {post.summary || post.excerpt}
+                </p>
               </div>
 
               <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
@@ -53,7 +67,7 @@ export default function Blog() {
                   <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
               </div>
-            </div>
+            </article>
           ))}
         </div>
       </section>

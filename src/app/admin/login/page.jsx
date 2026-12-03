@@ -9,14 +9,15 @@ import Logo from '../../../components/Logo';
 import { Shield, Lock, Mail, ArrowRight } from 'lucide-react';
 
 export default function AdminLogin() {
-  const [email, setEmail] = useState('admin@noolbytes.com');
-  const [password, setPassword] = useState('admin123');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const { user, mounted, loginAdmin } = useAuth();
+  const { user, mounted, loginAdmin, logout } = useAuth();
   const { showToast } = useToast();
   const router = useRouter();
+  const [alreadyLoggedIn, setAlreadyLoggedIn] = useState(false);
 
-  // If already authenticated as admin, prevent landing on login and redirect directly to dashboard
+  // Check if already authenticated as admin
   React.useEffect(() => {
     let currentUser = user;
     if (!currentUser && typeof window !== 'undefined') {
@@ -26,9 +27,16 @@ export default function AdminLogin() {
       } catch (e) {}
     }
     if (currentUser && currentUser.role === 'admin') {
-      router.replace('/admin/dashboard');
+      setAlreadyLoggedIn(true);
     }
-  }, [user, router]);
+  }, [user]);
+
+  const handleSignOutAndSwitch = () => {
+    logout();
+    setAlreadyLoggedIn(false);
+    setEmail('');
+    setPassword('');
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -43,6 +51,44 @@ export default function AdminLogin() {
       showToast(res.message, 'error');
     }
   };
+
+  if (alreadyLoggedIn) {
+    return (
+      <div className="min-h-[75vh] flex items-center justify-center px-4 py-12 bg-white">
+        <div className="w-full max-w-md glass-card rounded-3xl p-8 sm:p-10 border border-slate-200 bg-white space-y-6 shadow-xl text-center animate-in fade-in">
+          <Logo size="lg" className="justify-center" />
+          <div className="w-14 h-14 rounded-full bg-slate-900 border border-slate-800 flex items-center justify-center text-orange-400 mx-auto shadow-md">
+            <Shield className="w-7 h-7" />
+          </div>
+          <div className="space-y-1.5">
+            <h2 className="text-xl font-extrabold text-slate-900">
+              Admin Session Active
+            </h2>
+            <p className="text-xs text-slate-500 font-medium">
+              You are currently authenticated as <strong className="text-slate-700">{user?.email || 'Administrator'}</strong>
+            </p>
+          </div>
+          <div className="space-y-2.5 pt-2">
+            <button
+              type="button"
+              onClick={() => router.push('/admin/dashboard')}
+              className="w-full py-3.5 bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm rounded-2xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <span>Go to Admin Dashboard</span>
+              <ArrowRight className="w-4 h-4 text-orange-400" />
+            </button>
+            <button
+              type="button"
+              onClick={handleSignOutAndSwitch}
+              className="w-full py-2.5 border border-slate-200 hover:bg-slate-50 text-slate-600 hover:text-slate-900 font-bold text-xs rounded-xl transition-all cursor-pointer"
+            >
+              Sign Out & Switch Account / View Login Form
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-[75vh] flex items-center justify-center px-4 py-12 bg-white">

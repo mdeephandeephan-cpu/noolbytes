@@ -1,4 +1,4 @@
-import { COURSES, LEARNING_PATHS, EVENTS, BLOG_POSTS, TESTIMONIALS, CERTIFICATES, CAREERS, FAQS, STATS } from '../data/mockData';
+import { COURSES, LEARNING_PATHS, EVENTS, BLOG_POSTS, CAREERS, FAQS, STATS, TESTIMONIALS, CERTIFICATES } from '../data/mockData';
 
 const API_BASE = '/api';
 
@@ -14,14 +14,22 @@ async function fetchJson(endpoint, options = {}) {
     const res = await fetch(`${API_BASE}${endpoint}`, {
       headers: {
         'Content-Type': 'application/json',
+        ...(options.headers || {})
       },
       ...options,
     });
-    return await res.json();
+    const payload = await res.json().catch(() => null);
+    if (!res.ok) {
+      if (payload && typeof payload === 'object' && !Array.isArray(payload)) {
+        return { ...payload, success: false, _httpError: true, _status: res.status };
+      }
+      return { success: false, _httpError: true, _status: res.status, message: res.statusText || 'Request failed' };
+    }
+    return payload;
   } catch (err) {
     console.warn(`[API] Fetching ${endpoint} error:`, err);
+    return null;
   }
-  return null;
 }
 
 export const api = {
@@ -31,33 +39,34 @@ export const api = {
     return Array.isArray(data) ? data : COURSES;
   },
   getCourseBySlug: async (slug) => {
+    if (!slug) return null;
     const courses = await api.getCourses();
-    return courses.find((c) => c.slug === slug || c.id === slug) || courses[0];
+    return courses.find((c) => c.slug === slug || c.id === slug) || null;
   },
   createCourse: async (courseData) => {
     const data = await fetchJson('/courses', {
       method: 'POST',
       body: JSON.stringify(courseData)
     });
-    return data || { success: false };
+    return data || { success: false, message: 'Failed to create course' };
   },
   updateCourse: async (courseData) => {
     const data = await fetchJson('/courses', {
       method: 'PUT',
       body: JSON.stringify(courseData)
     });
-    return data || { success: false };
+    return data || { success: false, message: 'Failed to update course' };
   },
   deleteCourse: async (courseId) => {
-    const data = await fetchJson(`/courses?id=${courseId}`, {
+    const data = await fetchJson(`/courses?id=${encodeURIComponent(courseId)}`, {
       method: 'DELETE'
     });
-    return data || { success: false };
+    return data || { success: false, message: 'Failed to delete course' };
   },
 
   // Quiz Questions CRUD Management
   getQuizQuestions: async (courseId) => {
-    const endpoint = courseId ? `/quiz?courseId=${courseId}` : '/quiz';
+    const endpoint = courseId ? `/quiz?courseId=${encodeURIComponent(courseId)}` : '/quiz';
     const data = await fetchJson(endpoint);
     return Array.isArray(data) ? data : [];
   },
@@ -76,7 +85,7 @@ export const api = {
     return data || { success: false };
   },
   deleteQuizQuestion: async (questionId) => {
-    const data = await fetchJson(`/quiz?id=${questionId}`, {
+    const data = await fetchJson(`/quiz?id=${encodeURIComponent(questionId)}`, {
       method: 'DELETE'
     });
     return data || { success: false };
@@ -98,7 +107,7 @@ export const api = {
 
   getAdminReviews: async () => {
     const data = await fetchJson('/admin/reviews');
-    return Array.isArray(data) ? data : TESTIMONIALS;
+    return Array.isArray(data) ? data : [];
   },
 
   submitReview: async (reviewData) => {
@@ -106,34 +115,38 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(reviewData)
     });
-    return data || { success: true, message: 'Review submitted for admin approval.' };
+    return data || { success: false, message: 'Unable to submit review. Please try again.' };
   },
 
   approveReview: async (reviewId) => {
-    return await fetchJson('/admin/reviews', {
+    const data = await fetchJson('/admin/reviews', {
       method: 'PUT',
       body: JSON.stringify({ id: reviewId, action: 'approve' })
-    }) || { success: true };
+    });
+    return data || { success: false };
   },
 
   rejectReview: async (reviewId) => {
-    return await fetchJson('/admin/reviews', {
+    const data = await fetchJson('/admin/reviews', {
       method: 'PUT',
       body: JSON.stringify({ id: reviewId, action: 'reject' })
-    }) || { success: true };
+    });
+    return data || { success: false };
   },
 
   toggleVerifiedStudent: async (reviewId, currentVerified) => {
-    return await fetchJson('/admin/reviews', {
+    const data = await fetchJson('/admin/reviews', {
       method: 'PUT',
       body: JSON.stringify({ id: reviewId, action: 'toggleVerified', verified: !currentVerified })
-    }) || { success: true };
+    });
+    return data || { success: false };
   },
 
   deleteReview: async (reviewId) => {
-    return await fetchJson(`/admin/reviews?id=${reviewId}`, {
+    const data = await fetchJson(`/admin/reviews?id=${encodeURIComponent(reviewId)}`, {
       method: 'DELETE'
-    }) || { success: true };
+    });
+    return data || { success: false };
   },
 
   // Certificates & Public Verification
@@ -160,16 +173,18 @@ export const api = {
   },
 
   approveCertificateStatus: async (certId) => {
-    return await fetchJson('/admin/certificates', {
+    const data = await fetchJson('/admin/certificates', {
       method: 'PUT',
       body: JSON.stringify({ id: certId, status: 'ISSUED' })
-    }) || { success: true };
+    });
+    return data || { success: false };
   },
 
   deleteCertificateRecord: async (certId) => {
-    return await fetchJson(`/admin/certificates?id=${certId}`, {
+    const data = await fetchJson(`/admin/certificates?id=${encodeURIComponent(certId)}`, {
       method: 'DELETE'
-    }) || { success: true };
+    });
+    return data || { success: false };
   },
 
   verifyCertificate: async (certId) => {
@@ -178,13 +193,21 @@ export const api = {
     }
     const cleanId = certId.trim().toUpperCase();
     const data = await fetchJson(`/certificates/verify/${encodeURIComponent(cleanId)}`);
-    if (data && data.valid) return data;
 
+    if (data) {
+      if (data.valid) return data;
+      return {
+        valid: false,
+        message: data.message || `Certificate ID "${certId}" was not found in our verification registry.`
+      };
+    }
+
+    // Network completely unreachable fallback only for official sample IDs
     const cert = CERTIFICATES.find((c) => (c.certificateId || c.id || '').toString().trim().toUpperCase() === cleanId);
     if (cert) {
       return { valid: true, certificate: cert };
     }
-    return { valid: false, message: `Certificate ID "${certId}" was not found in our verification registry. Please check the ID and try again.` };
+    return { valid: false, message: `Unable to reach verification registry. Please check your connection and try again.` };
   },
 
   // Student Roster
@@ -199,8 +222,8 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ email, password, role: 'student' })
     });
-    if (data) return data;
-    return { success: false, message: 'Invalid email address or password.' };
+    if (data && !data._httpError) return data;
+    return { success: false, message: data?.message || 'Invalid email address or password.' };
   },
 
   registerStudent: async (name, email, password) => {
@@ -208,8 +231,8 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ name, email, password })
     });
-    if (data) return data;
-    return { success: false, message: 'Account creation failed. Please try again.' };
+    if (data && !data._httpError) return data;
+    return { success: false, message: data?.message || 'Account creation failed. Please try again.' };
   },
 
   loginAdmin: async (email, password) => {
@@ -217,14 +240,14 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ email, password, role: 'admin' })
     });
-    if (data) return data;
-    return { success: false, message: 'Invalid admin credentials.' };
+    if (data && !data._httpError) return data;
+    return { success: false, message: data?.message || 'Invalid admin credentials.' };
   },
 
   // Admin Real-Time Database Statistics
   getAdminStats: async () => {
     const data = await fetchJson('/admin/stats');
-    return (data && typeof data === 'object' && !Array.isArray(data)) ? data : {
+    return (data && typeof data === 'object' && !Array.isArray(data) && !data._httpError) ? data : {
       totalStudents: 0,
       totalCourses: 0,
       totalBatches: 0,
@@ -259,7 +282,7 @@ export const api = {
     return data || { success: false };
   },
   deleteBatch: async (batchId) => {
-    const data = await fetchJson(`/admin/batches?id=${batchId}`, {
+    const data = await fetchJson(`/admin/batches?id=${encodeURIComponent(batchId)}`, {
       method: 'DELETE'
     });
     return data || { success: false };
@@ -303,7 +326,7 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(enrollmentData)
     });
-    return data || { success: true };
+    return data || { success: false, message: 'Failed to save enrollment' };
   },
 
   registerWorkshop: async (workshopData) => {
@@ -311,7 +334,7 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(workshopData)
     });
-    return data || { success: true };
+    return data || { success: false, message: 'Failed to save workshop registration' };
   },
 
   submitAssessment: async (assessmentData) => {
@@ -319,7 +342,7 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(assessmentData)
     });
-    return data || { success: true };
+    return data || { success: false, message: 'Failed to record assessment score' };
   },
 
   // Contact Us Form Submissions & Admin Management
@@ -345,7 +368,7 @@ export const api = {
   },
 
   deleteContactMessage: async (id) => {
-    const data = await fetchJson(`/admin/contact?id=${id}`, {
+    const data = await fetchJson(`/admin/contact?id=${encodeURIComponent(id)}`, {
       method: 'DELETE'
     });
     return data || { success: false };
@@ -357,7 +380,7 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ email })
     });
-    return data || { success: true, message: 'If an account exists with this email, a password reset link has been sent.' };
+    return data || { success: false, message: 'Unable to reach password recovery service.' };
   },
 
   verifyResetToken: async (token) => {
@@ -396,7 +419,7 @@ export const api = {
     return data || { success: false };
   },
   deleteCollegeTraining: async (id) => {
-    const data = await fetchJson(`/admin/resources/college-training?id=${id}`, {
+    const data = await fetchJson(`/admin/resources/college-training?id=${encodeURIComponent(id)}`, {
       method: 'DELETE'
     });
     return data || { success: false };
@@ -421,7 +444,7 @@ export const api = {
     return data || { success: false };
   },
   deleteCorporateTraining: async (id) => {
-    const data = await fetchJson(`/admin/resources/corporate-training?id=${id}`, {
+    const data = await fetchJson(`/admin/resources/corporate-training?id=${encodeURIComponent(id)}`, {
       method: 'DELETE'
     });
     return data || { success: false };
@@ -446,7 +469,7 @@ export const api = {
     return data || { success: false };
   },
   deleteCareerApplication: async (id) => {
-    const data = await fetchJson(`/admin/resources/career-applications?id=${id}`, {
+    const data = await fetchJson(`/admin/resources/career-applications?id=${encodeURIComponent(id)}`, {
       method: 'DELETE'
     });
     return data || { success: false };

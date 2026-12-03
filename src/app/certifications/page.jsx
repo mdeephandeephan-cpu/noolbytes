@@ -79,7 +79,7 @@ export default function Certifications() {
         </p>
 
         {/* Quick Search Verification Input Bar */}
-        <form onSubmit={handleSearch} className="max-w-xl mx-auto glass-card rounded-2xl p-2 border border-slate-200 shadow-xl bg-white flex items-center gap-2">
+        <form onSubmit={handleSearch} className="max-w-xl mx-auto glass-card rounded-2xl p-2 border border-slate-200 shadow-xl bg-white flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
           <div className="relative flex-grow">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
             <input
@@ -87,13 +87,13 @@ export default function Certifications() {
               required
               value={certId}
               onChange={(e) => setCertId(e.target.value)}
-              placeholder="Enter Certificate ID (e.g. NB-2026-55658)"
-              className="w-full pl-10 pr-3 py-2.5 bg-slate-50 border border-slate-200 focus:border-orange-500 rounded-xl text-xs font-mono font-bold text-slate-900 uppercase outline-none"
+              placeholder="Certificate ID (NB-2026-00125)"
+              className="w-full pl-10 pr-3 py-2.5 bg-slate-50 border border-slate-200 focus:border-orange-500 rounded-xl text-xs font-mono font-bold text-slate-900 placeholder:normal-case uppercase outline-none"
             />
           </div>
           <button
             type="submit"
-            className="px-5 py-2.5 bg-orange-500 hover:bg-orange-600 text-white font-bold text-xs rounded-xl shadow-md transition-all flex items-center gap-1.5 cursor-pointer shrink-0"
+            className="px-5 py-2.5 bg-orange-500 hover:bg-orange-600 text-white font-bold text-xs rounded-xl shadow-md transition-all flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
           >
             <span>Verify Credential</span>
             <ArrowRight className="w-3.5 h-3.5" />

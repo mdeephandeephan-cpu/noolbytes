@@ -12,9 +12,9 @@ export default function CollegeTraining() {
     email: '',
     phone: '',
     college: '',
-    department: 'Computer Science & Engineering',
-    year: 'Final Year (4th Year)',
-    courseInterested: 'Full Stack Web Development & Cloud',
+    department: '',
+    year: '',
+    courseInterested: '',
     message: ''
   });
   const [submitting, setSubmitting] = useState(false);
@@ -32,9 +32,9 @@ export default function CollegeTraining() {
         email: '',
         phone: '',
         college: '',
-        department: 'Computer Science & Engineering',
-        year: 'Final Year (4th Year)',
-        courseInterested: 'Full Stack Web Development & Cloud',
+        department: '',
+        year: '',
+        courseInterested: '',
         message: ''
       });
     } else {
@@ -49,7 +49,7 @@ export default function CollegeTraining() {
           Campus Partnerships
         </span>
         <h1 className="text-4xl sm:text-5xl font-extrabold text-slate-900 tracking-tight">
-          College & Campus <span className="inline-block"><span className="text-[#FF6B00]">Training</span><span className="bg-gradient-to-r from-[#FF6B00] via-[#0088FF] to-[#0284C7] bg-clip-text text-transparent"> Programs</span></span>
+          College &amp; Campus <span className="inline-block"><span className="text-[#FF6B00]">Training</span><span className="bg-gradient-to-r from-[#FF6B00] via-[#0088FF] to-[#0284C7] bg-clip-text text-transparent"> Programs</span></span>
         </h1>
         <p className="text-slate-600 text-base sm:text-lg max-w-2xl mx-auto leading-relaxed font-medium">
           Empowering engineering and computer science students through industry bootcamps, hands-on workshops, and placement readiness programs.
@@ -57,6 +57,7 @@ export default function CollegeTraining() {
       </section>
 
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <h2 className="sr-only">College Program Highlights</h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
           {[
             {
@@ -168,6 +169,7 @@ export default function CollegeTraining() {
                   onChange={(e) => setFormData({ ...formData, year: e.target.value })}
                   className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-900 outline-none focus:border-orange-500"
                 >
+                  <option value="">Select Year / Role</option>
                   <option value="1st Year">1st Year</option>
                   <option value="2nd Year">2nd Year</option>
                   <option value="3rd Year">3rd Year</option>

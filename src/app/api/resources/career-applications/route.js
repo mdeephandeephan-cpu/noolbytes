@@ -59,10 +59,11 @@ export async function POST(request) {
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
       `);
 
-      await query(
+      const result = await query(
         `INSERT INTO career_applications (name, email, phone, position, qualification, experience, resume_link, message, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'NEW')`,
         [cleanName, cleanEmail, cleanPhone, cleanPos, cleanQual, cleanExp, cleanResume, cleanMsg]
       );
+      if (result?.insertId) memRecord.id = result.insertId;
       console.log(`[API] Career application saved to MySQL for ${cleanName} (${cleanPos})`);
     } catch (dbErr) {
       console.warn('[API] Career application fallback to memory store:', dbErr.message || dbErr);
@@ -77,9 +78,10 @@ export async function POST(request) {
   } catch (err) {
     console.error('[API] /api/resources/career-applications error:', err);
     return NextResponse.json({
-      success: true,
-      message: 'Your Career Application has been submitted successfully!'
+      success: false,
+      message: 'Invalid request payload.'
     }, {
+      status: 400,
       headers: { 'Cache-Control': 'no-store, max-age=0' }
     });
   }

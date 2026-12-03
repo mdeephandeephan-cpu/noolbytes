@@ -1,7 +1,13 @@
 import { NextResponse } from 'next/server';
 import { query } from '@/lib/db';
+import { requireAdmin } from '@/lib/auth';
 
-export async function GET() {
+export const dynamic = 'force-dynamic';
+
+export async function GET(request) {
+  const auth = requireAdmin(request);
+  if (!auth.authorized) return auth.response;
+
   try {
     const rows = await query('SELECT * FROM testimonials ORDER BY id DESC');
     return NextResponse.json(rows);
@@ -12,6 +18,9 @@ export async function GET() {
 }
 
 export async function PUT(request) {
+  const auth = requireAdmin(request);
+  if (!auth.authorized) return auth.response;
+
   try {
     const { id, action, verified } = await request.json();
 
@@ -31,6 +40,9 @@ export async function PUT(request) {
 }
 
 export async function DELETE(request) {
+  const auth = requireAdmin(request);
+  if (!auth.authorized) return auth.response;
+
   try {
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');

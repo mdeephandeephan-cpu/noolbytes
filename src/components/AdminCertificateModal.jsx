@@ -16,7 +16,12 @@ export default function AdminCertificateModal({ isOpen, onClose, certificate }) 
     };
 
     window.addEventListener('popstate', handleModalPop);
-    return () => window.removeEventListener('popstate', handleModalPop);
+    return () => {
+      window.removeEventListener('popstate', handleModalPop);
+      if (window.history.state?.modal === 'certificate-preview') {
+        window.history.back();
+      }
+    };
   }, [isOpen, onClose]);
 
   if (!isOpen || !certificate) return null;
@@ -151,6 +156,8 @@ export default function AdminCertificateModal({ isOpen, onClose, certificate }) 
             </button>
 
             <button
+              type="button"
+              aria-label="Close certificate preview"
               onClick={onClose}
               className="p-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white transition-colors cursor-pointer"
               title="Close Preview"
@@ -245,7 +252,7 @@ export default function AdminCertificateModal({ isOpen, onClose, certificate }) 
                 <p className="font-medium text-slate-600">Yours Sincerely,</p>
                 <p className="font-bold text-slate-900 text-sm">For NOOLBYTES</p>
                 <div className="pt-2 font-serif italic text-2xl text-[#0B132B] font-bold tracking-wide">
-                  M.DEEPHAN
+                  M. DEEPHAN
                 </div>
                 <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">LEAD INSTRUCTOR & DIRECTOR</p>
                 <p className="text-[10px] italic text-slate-400 font-mono pt-1">"System Generated Certificate — Official Verified Credential"</p>

@@ -7,14 +7,14 @@ import { useToast } from '../context/ToastContext';
 import { api } from '../services/api';
 
 export default function RegisterWorkshopModal({ isOpen, onClose, event, onRegistrationComplete }) {
-  if (!isOpen || !event) return null;
-
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submittedPass, setSubmittedPass] = useState(null);
   const { showToast } = useToast();
+
+  if (!isOpen || !event) return null;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -27,43 +27,53 @@ export default function RegisterWorkshopModal({ isOpen, onClose, event, onRegist
 
     const meetingLink = event.link || 'https://meet.google.com/noolbytes-python';
 
-    // 1. Save workshop registration in MySQL database
-    await api.registerWorkshop({
-      eventId: event.id,
-      eventTitle: event.title,
-      studentName: name.trim(),
-      studentEmail: email.trim(),
-      studentPhone: phone.trim()
-    });
+    try {
+      // 1. Save workshop registration in MySQL database
+      const regRes = await api.registerWorkshop({
+        eventId: event.id,
+        eventTitle: event.title,
+        studentName: name.trim(),
+        studentEmail: email.trim(),
+        studentPhone: phone.trim()
+      });
 
-    // 2. Dispatch Dual Email Notifications (To Student + To Admin noolbytes.in@gmail.com)
-    await sendWorkshopEmails({
-      studentName: name.trim(),
-      phone: phone.trim(),
-      studentEmail: email.trim(),
-      workshopTitle: event.title,
-      date: event.date || 'Every Sunday',
-      time: event.time || '10:00 AM - 1:00 PM IST',
-      meetingLink: meetingLink
-    });
+      if (regRes && regRes.success === false) {
+        setSubmitting(false);
+        showToast(regRes.message || 'Could not record workshop registration. Please try again.', 'error');
+        return;
+      }
 
-    setSubmitting(false);
+      // 2. Dispatch Dual Email Notifications (To Student + To Admin noolbytes.in@gmail.com)
+      await sendWorkshopEmails({
+        studentName: name.trim(),
+        phone: phone.trim(),
+        studentEmail: email.trim(),
+        workshopTitle: event.title,
+        date: event.date || 'Every Sunday',
+        time: event.time || '10:00 AM - 1:00 PM IST',
+        meetingLink: meetingLink
+      });
 
-    const passData = {
-      name: name.trim(),
-      email: email.trim(),
-      phone: phone.trim(),
-      event: event,
-      meetingLink: meetingLink
-    };
+      const passData = {
+        name: name.trim(),
+        email: email.trim(),
+        phone: phone.trim(),
+        event: event,
+        meetingLink: meetingLink
+      };
 
-    setSubmittedPass(passData);
+      setSubmittedPass(passData);
 
-    if (onRegistrationComplete) {
-      onRegistrationComplete(event.id, passData);
+      if (onRegistrationComplete) {
+        onRegistrationComplete(event.id, passData);
+      }
+
+      showToast(`Registered for ${event.title}! Confirmation sent to ${email} & noolbytes.in@gmail.com.`, 'success');
+    } catch (err) {
+      showToast('Failed to complete workshop registration. Please try again.', 'error');
+    } finally {
+      setSubmitting(false);
     }
-
-    showToast(`Registered for ${event.title}! Confirmation sent to ${email} & noolbytes.in@gmail.com.`, 'success');
   };
 
   const handleResetModal = () => {
@@ -75,7 +85,7 @@ export default function RegisterWorkshopModal({ isOpen, onClose, event, onRegist
   };
 
   return (
-    <div className="fixed inset-[#000000_!important] inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-md overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-md overflow-y-auto">
       <div className="relative w-full max-w-lg bg-white rounded-3xl border border-slate-200 shadow-2xl overflow-hidden my-8 animate-in fade-in zoom-in-95 duration-200">
         
         {/* Header Bar */}
@@ -86,8 +96,10 @@ export default function RegisterWorkshopModal({ isOpen, onClose, event, onRegist
           </div>
 
           <button
+            type="button"
+            aria-label="Close registration modal"
             onClick={handleResetModal}
-            className="p-1 rounded-xl bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white transition-colors"
+            className="p-1 rounded-xl bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>

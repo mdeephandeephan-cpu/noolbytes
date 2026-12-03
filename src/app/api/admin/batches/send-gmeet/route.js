@@ -1,11 +1,15 @@
 import { NextResponse } from 'next/server';
 import { query } from '@/lib/db';
 import { sendSmtpEmail } from '@/lib/mailer';
+import { requireAdmin, escapeHtml, sanitizeHttpUrl } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
 export async function POST(request) {
+  const auth = requireAdmin(request);
+  if (!auth.authorized) return auth.response;
+
   try {
     const body = await request.json();
     const { batchId, customSubject, customMessage } = body || {};
@@ -22,6 +26,10 @@ export async function POST(request) {
 
     const batch = batches[0];
     const gmeetLink = batch.gmeet_link;
+    const safeGmeetHref = sanitizeHttpUrl(gmeetLink);
+    const safeBatchName = escapeHtml(batch.name);
+    const safeCourseTitle = escapeHtml(batch.course_title);
+    const safeExpiresAt = escapeHtml(batch.gmeet_expires_at || '');
     const expiresAt = batch.gmeet_expires_at;
 
     if (!gmeetLink || !gmeetLink.trim()) {
@@ -56,8 +64,10 @@ export async function POST(request) {
     for (const student of students) {
       const studentEmail = student.student_email;
       const studentName = student.student_name || 'Student';
+      const safeStudentName = escapeHtml(studentName);
+      const safeCustomMsgHtml = customMessage ? escapeHtml(customMessage).replace(/\n/g, '<br>') : '';
 
-      const textBody = `Hello ${studentName},\n\nYou have an upcoming Live Masterclass session for your batch:\n\nBatch: ${batch.name} (${batch.id})\nCourse Track: ${batch.course_title}\nInstructor: M.DEEPHAN\n\n🔗 Google Meet Join Link:\n${gmeetLink}\n${expiryNotice}\n${customMessage ? `Note from Instructor:\n${customMessage}\n\n` : ''}Please make sure to join 5 minutes before the session starts.\n\nBest regards,\nNOOLBYTES Education Team`;
+      const textBody = `Hello ${studentName},\n\nYou have an upcoming Live Masterclass session for your batch:\n\nBatch: ${batch.name} (${batch.id})\nCourse Track: ${batch.course_title}\nInstructor: M. DEEPHAN\n\n🔗 Google Meet Join Link:\n${safeGmeetHref}\n${expiryNotice}\n${customMessage ? `Note from Instructor:\n${customMessage}\n\n` : ''}Please make sure to join 5 minutes before the session starts.\n\nBest regards,\nNOOLBYTES Education Team`;
 
       const htmlBody = `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 16px; background-color: #ffffff;">
@@ -66,41 +76,41 @@ export async function POST(request) {
               Live Class Invitation
             </span>
             <h2 style="color: #0f172a; margin-top: 10px; font-size: 22px; font-weight: 800;">
-              ${batch.name}
+              ${safeBatchName}
             </h2>
             <p style="color: #ea580c; font-size: 14px; font-weight: bold; margin: 0;">
-              Course: ${batch.course_title}
+              Course: ${safeCourseTitle}
             </p>
           </div>
 
           <p style="color: #334155; font-size: 14px; line-height: 1.6;">
-            Hello <strong>${studentName}</strong>,
+            Hello <strong>${safeStudentName}</strong>,
           </p>
           <p style="color: #334155; font-size: 14px; line-height: 1.6;">
-            Here is your official Google Meet joining link for your upcoming live class session with lead instructor <strong>M.DEEPHAN</strong>.
+            Here is your official Google Meet joining link for your upcoming live class session with lead instructor <strong>M. DEEPHAN</strong>.
           </p>
 
           <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; margin: 20px 0; text-align: center;">
             <div style="font-size: 11px; font-weight: bold; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px;">
               Google Meet Link
             </div>
-            <a href="${gmeetLink}" target="_blank" style="background-color: #ea580c; color: #ffffff; padding: 14px 28px; text-decoration: none; font-weight: bold; font-size: 14px; border-radius: 12px; display: inline-block; margin-bottom: 8px;">
+            <a href="${escapeHtml(safeGmeetHref)}" target="_blank" style="background-color: #ea580c; color: #ffffff; padding: 14px 28px; text-decoration: none; font-weight: bold; font-size: 14px; border-radius: 12px; display: inline-block; margin-bottom: 8px;">
               🎥 Join Google Meet Class
             </a>
             <p style="color: #0284c7; font-size: 12px; word-break: break-all; margin: 8px 0 0 0;">
-              ${gmeetLink}
+              ${escapeHtml(safeGmeetHref)}
             </p>
 
             ${expiresAt ? `
               <div style="margin-top: 12px; padding-top: 10px; border-top: 1px dashed #cbd5e1; font-size: 12px; color: #b45309; font-weight: bold;">
-                ⏰ Access Expiry: ${expiresAt}
+                ⏰ Access Expiry: ${safeExpiresAt}
               </div>
             ` : ''}
           </div>
 
-          ${customMessage ? `
+          ${safeCustomMsgHtml ? `
             <div style="background-color: #fffbeb; border: 1px solid #fef3c7; border-radius: 10px; padding: 12px; margin: 16px 0; font-size: 13px; color: #92400e;">
-              <strong>Special Instructions:</strong><br>${customMessage}
+              <strong>Special Instructions:</strong><br>${safeCustomMsgHtml}
             </div>
           ` : ''}
 

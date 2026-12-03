@@ -56,8 +56,10 @@ export default function WriteReviewModal({ isOpen, onClose, onReviewSubmitted })
         
         {/* Close Button */}
         <button
+          type="button"
+          aria-label="Close review modal"
           onClick={onClose}
-          className="absolute top-5 right-5 text-slate-400 hover:text-slate-800 p-1.5 rounded-xl hover:bg-slate-100 transition-colors"
+          className="absolute top-5 right-5 text-slate-400 hover:text-slate-800 p-1.5 rounded-xl hover:bg-slate-100 transition-colors cursor-pointer"
         >
           <X className="w-5 h-5" />
         </button>
@@ -128,6 +130,7 @@ export default function WriteReviewModal({ isOpen, onClose, onReviewSubmitted })
                   <button
                     key={star}
                     type="button"
+                    aria-label={`Rate ${star} out of 5 stars`}
                     onClick={() => setFormData({ ...formData, rating: star })}
                     className="p-1 text-amber-400 hover:scale-125 transition-transform"
                   >

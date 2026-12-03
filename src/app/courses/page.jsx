@@ -78,7 +78,7 @@ export default function Courses() {
               <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/20 text-white text-[10px] font-extrabold uppercase tracking-wider">
                 <Sparkles className="w-3 h-3 text-amber-200" /> TEST-TO-UNLOCK SCHOLARSHIP DISCOUNT
               </div>
-              <h3 className="text-lg sm:text-xl font-black">Take a 15-Min Assessment & Unlock Up to 40% OFF!</h3>
+              <h2 className="text-lg sm:text-xl font-black">Take a 15-Min Assessment &amp; Unlock Up to 40% OFF!</h2>
               <p className="text-xs sm:text-sm font-medium text-orange-100 max-w-2xl">
                 Test your baseline skills to reveal your custom discounted course fee, or choose to enroll directly anytime.
               </p>
@@ -87,8 +87,9 @@ export default function Courses() {
 
           <div className="flex items-center gap-3 shrink-0 z-10 w-full md:w-auto">
             <button
+              type="button"
               onClick={() => openAssessmentModal(coursesList[0] || COURSES[0])}
-              className="flex-1 md:flex-none px-5 py-3 rounded-2xl bg-white text-orange-600 hover:bg-orange-50 font-extrabold text-xs shadow-md transition-all flex items-center justify-center gap-2 transform hover:scale-105 active:scale-95"
+              className="flex-1 md:flex-none px-5 py-3 rounded-2xl bg-white text-orange-600 hover:bg-orange-50 font-extrabold text-xs shadow-md transition-all flex items-center justify-center gap-2 transform hover:scale-105 active:scale-95 cursor-pointer"
             >
               <Zap className="w-4 h-4 text-orange-500" />
               <span>Take Assessment</span>
@@ -209,7 +210,7 @@ export default function Courses() {
                     </div>
 
                     {/* Action Buttons: Details | Take Test | Enroll Now */}
-                    <div className="grid grid-cols-3 gap-2">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                       <Link
                         href={`/courses/${course.slug || course.id}`}
                         className="py-2.5 px-2 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors text-center flex items-center justify-center"
@@ -218,6 +219,7 @@ export default function Courses() {
                       </Link>
 
                       <button
+                        type="button"
                         onClick={() => openAssessmentModal(course)}
                         className="py-2.5 px-2 rounded-xl text-xs font-extrabold text-white bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-600 hover:to-amber-700 transition-all shadow-sm flex items-center justify-center gap-1 cursor-pointer"
                         title="Take 15-min assessment to unlock up to 40% discount"
@@ -229,7 +231,7 @@ export default function Courses() {
                       {isEnrolled ? (
                         <Link
                           href="/student/dashboard"
-                          className="py-2.5 px-2 rounded-xl text-xs font-black text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition-colors shadow-sm flex items-center justify-center gap-1 text-center"
+                          className="col-span-2 sm:col-span-1 py-2.5 px-2 rounded-xl text-xs font-black text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition-colors shadow-sm flex items-center justify-center gap-1 text-center"
                           title="You are enrolled in this course — Go to Dashboard"
                         >
                           <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
@@ -237,8 +239,9 @@ export default function Courses() {
                         </Link>
                       ) : (
                         <button
+                          type="button"
                           onClick={() => enrollInCourse(course.title, unlocked || null)}
-                          className="py-2.5 px-2 rounded-xl text-xs font-extrabold text-white bg-slate-900 hover:bg-slate-800 transition-colors shadow-sm flex items-center justify-center gap-1 cursor-pointer"
+                          className="col-span-2 sm:col-span-1 py-2.5 px-2 rounded-xl text-xs font-extrabold text-white bg-slate-900 hover:bg-slate-800 transition-colors shadow-sm flex items-center justify-center gap-1 cursor-pointer"
                           title="Enroll directly in this course"
                         >
                           <span className="truncate">Enroll Now</span>

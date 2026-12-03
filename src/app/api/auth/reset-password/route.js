@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { query } from '@/lib/db';
 import crypto from 'crypto';
+import { hashPassword } from '@/lib/auth';
 
 export async function POST(request) {
   try {
@@ -27,9 +28,9 @@ export async function POST(request) {
     const tokenHash = crypto.createHash('sha256').update(token.trim()).digest('hex');
     console.log(`[RESET] Verifying reset submission for token hash: ${tokenHash}`);
 
-    // Verify token validity in MySQL
+    // Verify token validity in MySQL (stored as UTC timestamp)
     const rows = await query(
-      `SELECT * FROM password_resets WHERE token_hash = ? AND used = 'UNUSED' AND expires_at > NOW() LIMIT 1`,
+      `SELECT * FROM password_resets WHERE token_hash = ? AND used = 'UNUSED' AND expires_at > UTC_TIMESTAMP() LIMIT 1`,
       [tokenHash]
     );
 
@@ -43,9 +44,10 @@ export async function POST(request) {
 
     const resetRecord = rows[0];
     const cleanEmail = resetRecord.email.toLowerCase();
+    const hashedPassword = hashPassword(newPassword.trim());
 
     // Update user password in MySQL users table
-    await query('UPDATE users SET password = ? WHERE LOWER(email) = ?', [newPassword.trim(), cleanEmail]);
+    await query('UPDATE users SET password = ? WHERE LOWER(email) = ?', [hashedPassword, cleanEmail]);
     console.log(`[RESET] Password updated successfully in database for email: ${cleanEmail}`);
 
     // Invalidate reset token (mark as USED)

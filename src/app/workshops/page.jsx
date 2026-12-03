@@ -15,7 +15,7 @@ export default function Workshops({ onOpenEnroll }) {
       duration: 'Every Sunday (10 AM - 1 PM IST)',
       date: 'Every Sunday (Weekly)',
       time: '10:00 AM - 1:00 PM IST',
-      speaker: 'M.DEEPHAN',
+      speaker: 'M. DEEPHAN',
       isFreeSunday: true,
       price: 'FREE',
       link: 'https://meet.google.com/noolbytes-python',

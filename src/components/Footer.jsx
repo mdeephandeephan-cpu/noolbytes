@@ -83,7 +83,7 @@ export default function Footer() {
             <h3 className="text-white font-bold text-base tracking-wide">Company</h3>
             <ul className="space-y-2">
               <li><Link href="/about" className="hover:text-orange-400 transition-colors">About Us</Link></li>
-              <li><Link href="/about#team" className="hover:text-orange-400 transition-colors">Team & Mentors</Link></li>
+              <li><Link href="/about#story" className="hover:text-orange-400 transition-colors">Team & Mentors</Link></li>
               <li><Link href="/careers" className="hover:text-orange-400 transition-colors">Careers</Link></li>
               <li><Link href="/contact" className="hover:text-orange-400 transition-colors">Contact</Link></li>
             </ul>

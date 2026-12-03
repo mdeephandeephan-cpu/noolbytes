@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { query, getInMemoryStore } from '@/lib/db';
+import { requireAdmin } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -26,7 +27,10 @@ async function ensureTable() {
   }
 }
 
-export async function GET() {
+export async function GET(request) {
+  const auth = requireAdmin(request);
+  if (!auth.authorized) return auth.response;
+
   const store = getInMemoryStore();
   let dbCerts = [];
 
@@ -62,6 +66,9 @@ export async function GET() {
 }
 
 export async function POST(request) {
+  const auth = requireAdmin(request);
+  if (!auth.authorized) return auth.response;
+
   try {
     const body = await request.json();
     const { studentName, studentEmail, courseName, grade, batch, status, customId } = body || {};
@@ -179,6 +186,9 @@ export async function POST(request) {
 }
 
 export async function PUT(request) {
+  const auth = requireAdmin(request);
+  if (!auth.authorized) return auth.response;
+
   try {
     const { id, status } = await request.json();
     const store = getInMemoryStore();
@@ -198,6 +208,9 @@ export async function PUT(request) {
 }
 
 export async function DELETE(request) {
+  const auth = requireAdmin(request);
+  if (!auth.authorized) return auth.response;
+
   try {
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');

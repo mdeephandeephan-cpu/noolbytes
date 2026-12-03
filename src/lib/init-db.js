@@ -1,16 +1,19 @@
 const mysql = require('mysql2/promise');
 
 const dbConfig = {
-  host: process.env.DB_HOST || 'sql12.freesqldatabase.com',
+  host: process.env.DB_HOST,
   port: Number(process.env.DB_PORT) || 3306,
-  user: process.env.DB_USER || 'sql12836314',
-  password: process.env.DB_PASSWORD || 'tezhT4mCTx',
-  database: process.env.DB_NAME || 'sql12836314',
+  user: process.env.DB_USER,
+  password: process.env.DB_PASSWORD,
+  database: process.env.DB_NAME,
   connectTimeout: 15000
 };
 
 async function initDB() {
-  console.log('Connecting to MySQL database server at sql12.freesqldatabase.com...');
+  if (!dbConfig.host || !dbConfig.user || !dbConfig.password || !dbConfig.database) {
+    throw new Error('Missing DB_HOST, DB_USER, DB_PASSWORD, or DB_NAME environment variables.');
+  }
+  console.log(`Connecting to MySQL database server at ${dbConfig.host}...`);
   const conn = await mysql.createConnection(dbConfig);
   console.log('Successfully connected to MySQL database!');
 

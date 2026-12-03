@@ -1,6 +1,10 @@
-'use client';
-
 import React from 'react';
+
+export const metadata = {
+  title: 'Privacy Policy',
+  description: 'How NOOLBYTES collects, uses, and safeguards student and visitor information.',
+  alternates: { canonical: '/privacy-policy' }
+};
 
 export default function PrivacyPolicy() {
   return (
@@ -20,7 +24,7 @@ export default function PrivacyPolicy() {
       <h2 className="text-xl font-bold text-slate-900 pt-4">How We Use Your Information</h2>
       <ul className="list-disc list-inside space-y-1 pl-2">
         <li>Deliver course curriculum, live class links, and verified certificates.</li>
-        <li>Send registration confirmations and dual admin notifications (`noolbytes.in@gmail.com`).</li>
+        <li>Send registration confirmations and dual admin notifications (<code className="px-1.5 py-0.5 rounded bg-slate-100 text-orange-700 font-mono text-xs">noolbytes.in@gmail.com</code>).</li>
         <li>Improve platform performance, security, and student support.</li>
       </ul>
     </div>

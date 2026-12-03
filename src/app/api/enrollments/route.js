@@ -1,42 +1,60 @@
 import { NextResponse } from 'next/server';
 import { query } from '@/lib/db';
+import crypto from 'crypto';
+import { hashPassword } from '@/lib/auth';
 
 export async function POST(request) {
   try {
     const { studentName, studentEmail, studentPhone, courseId, courseTitle, batchId, discountApplied, finalPrice } = await request.json();
 
+    if (!studentEmail || !courseTitle) {
+      return NextResponse.json(
+        { success: false, message: 'Student email and course title are required.' },
+        { status: 400 }
+      );
+    }
+
+    const cleanEmail = studentEmail.trim().toLowerCase();
+    const cleanName = (studentName || '').trim() || cleanEmail.split('@')[0];
+    const resolvedCourseId = courseId || courseTitle.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-');
     const selectedBatch = batchId || '2026-B1';
 
-    // 1. Insert enrollment record into MySQL DB
+    // Avoid duplicate enrollment for the same student and course
+    const existingEnroll = await query(
+      `SELECT id FROM enrollments WHERE LOWER(student_email) = ? AND (course_id = ? OR LOWER(course_title) = ?) LIMIT 1`,
+      [cleanEmail, resolvedCourseId, courseTitle.trim().toLowerCase()]
+    );
+
+    if (existingEnroll && existingEnroll.length > 0) {
+      return NextResponse.json({
+        success: true,
+        alreadyEnrolled: true,
+        id: existingEnroll[0].id,
+        message: 'Student is already enrolled in this course.'
+      });
+    }
+
     const enrollResult = await query(
       `INSERT INTO enrollments (student_name, student_email, student_phone, course_id, course_title, batch_id, discount_applied, final_price, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [studentName, studentEmail, studentPhone || null, courseId || 'python-programming', courseTitle, selectedBatch, discountApplied || 'None', finalPrice || 'Base Fee', 'ENROLLED']
+      [cleanName, cleanEmail, studentPhone || null, resolvedCourseId, courseTitle.trim(), selectedBatch, discountApplied || 'None', finalPrice || 'Base Fee', 'ENROLLED']
     );
 
-    // 2. Automatically generate certificate record in MySQL DB (Visible ONLY inside Admin Dashboard)
-    const certId = `NB-2026-${Math.floor(10000 + Math.random() * 90000)}`;
-    const dateStr = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-
-    await query(
-      `INSERT INTO certificates (id, student_name, student_email, course_name, batch, issue_date, duration, grade, status, instructor) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [certId, studentName, studentEmail, courseTitle, selectedBatch, dateStr, '10 Weeks (80 Hours)', discountApplied && discountApplied !== 'None' ? `Distinction (${discountApplied})` : 'Distinction', 'ISSUED', 'M.DEEPHAN']
-    );
-
-    // 3. Ensure student user record exists in users table
-    const existingUser = await query('SELECT * FROM users WHERE email = ?', [studentEmail]);
+    // Ensure student user record exists in users table (with random hashed password if created here)
+    const dateStr = new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+    const existingUser = await query('SELECT id FROM users WHERE LOWER(email) = ? LIMIT 1', [cleanEmail]);
     if (!existingUser || existingUser.length === 0) {
       const newUserId = `std_${Date.now()}`;
+      const randomPassHash = hashPassword(crypto.randomBytes(16).toString('hex'));
       await query(
         `INSERT INTO users (id, name, email, password, role, phone, joined_date) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-        [newUserId, studentName, studentEmail, 'student123', 'student', studentPhone || null, dateStr]
+        [newUserId, cleanName, cleanEmail, randomPassHash, 'student', studentPhone || null, dateStr]
       );
     }
 
     return NextResponse.json({
       success: true,
       id: enrollResult.insertId,
-      certificateId: certId,
-      message: 'Student registration & certificate record created in database!'
+      message: 'Course enrollment recorded in database!'
     });
   } catch (err) {
     console.error('[API] POST /api/enrollments error:', err);

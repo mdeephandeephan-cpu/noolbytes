@@ -1,13 +1,27 @@
 import { NextResponse } from 'next/server';
 import { query } from '@/lib/db';
+import { getSessionUser, requireAdmin } from '@/lib/auth';
+import { ASSESSMENT_QUESTIONS } from '@/data/assessmentQuestions';
+
+function getTrackKeyFromCourseId(courseId = '') {
+  const idStr = String(courseId).toLowerCase();
+  if (idStr.includes('java')) return 'java';
+  if (idStr.includes('data-science') || idStr.includes('data science')) return 'datascience';
+  if (idStr.includes('ai') || idStr.includes('machine-learning')) return 'aiml';
+  if (idStr.includes('full-stack') || idStr.includes('full stack')) return 'fullstack';
+  if (idStr.includes('sql') || idStr.includes('database')) return 'sql';
+  return 'python';
+}
 
 export async function GET(request) {
-  try {
-    const { searchParams } = new URL(request.url);
-    const courseId = searchParams.get('courseId');
+  const sessionUser = getSessionUser(request);
+  const isAdmin = sessionUser?.role === 'admin';
+  const { searchParams } = new URL(request.url);
+  const courseId = searchParams.get('courseId');
 
+  try {
     let sql = 'SELECT * FROM quiz_questions';
-    let params = [];
+    const params = [];
 
     if (courseId) {
       sql += ' WHERE course_id = ?';
@@ -16,26 +30,56 @@ export async function GET(request) {
     sql += ' ORDER BY id ASC';
 
     const rows = await query(sql, params);
-    
-    const questions = rows.map((q) => ({
+    const list = Array.isArray(rows) ? rows : [];
+
+    if (list.length === 0) {
+      const trackKey = getTrackKeyFromCourseId(courseId || 'python-programming');
+      const fallback = (ASSESSMENT_QUESTIONS[trackKey] || ASSESSMENT_QUESTIONS.python).map((q) => ({
+        id: q.id,
+        courseId: courseId || 'python-programming',
+        question: q.question,
+        options: q.options,
+        ...(isAdmin ? { correct: q.correct } : {})
+      }));
+      return NextResponse.json(fallback);
+    }
+
+    const questions = list.map((q) => ({
       id: q.id,
       courseId: q.course_id,
       question: q.question,
       options: [q.option_a, q.option_b, q.option_c, q.option_d],
-      correct: q.correct_option
+      ...(isAdmin ? { correct: q.correct_option } : {})
     }));
 
     return NextResponse.json(questions);
   } catch (err) {
-    console.error('[API] GET /api/quiz error:', err);
-    return NextResponse.json({ error: 'Failed to fetch quiz questions' }, { status: 500 });
+    console.warn('[API] GET /api/quiz fallback to static questions:', err.message || err);
+    const trackKey = getTrackKeyFromCourseId(courseId || 'python-programming');
+    const fallback = (ASSESSMENT_QUESTIONS[trackKey] || ASSESSMENT_QUESTIONS.python).map((q) => ({
+      id: q.id,
+      courseId: courseId || 'python-programming',
+      question: q.question,
+      options: q.options,
+      ...(isAdmin ? { correct: q.correct } : {})
+    }));
+    return NextResponse.json(fallback, {
+      headers: { 'X-Data-Source': 'fallback' }
+    });
   }
 }
 
 export async function POST(request) {
+  const auth = requireAdmin(request);
+  if (!auth.authorized) return auth.response;
+
   try {
     const body = await request.json();
-    const { courseId, question, optionA, optionB, optionC, optionD, correctOption } = body;
+    const { courseId, question, optionA, optionB, optionC, optionD, correctOption } = body || {};
+
+    if (!question || !optionA || !optionB || !optionC || !optionD) {
+      return NextResponse.json({ success: false, message: 'All question fields are required.' }, { status: 400 });
+    }
 
     const result = await query(
       `INSERT INTO quiz_questions (course_id, question, option_a, option_b, option_c, option_d, correct_option) VALUES (?, ?, ?, ?, ?, ?, ?)`,
@@ -54,9 +98,13 @@ export async function POST(request) {
 }
 
 export async function PUT(request) {
+  const auth = requireAdmin(request);
+  if (!auth.authorized) return auth.response;
+
   try {
     const body = await request.json();
-    const { id, courseId, question, optionA, optionB, optionC, optionD, correctOption } = body;
+    const { id, courseId, question, optionA, optionB, optionC, optionD, correctOption } = body || {};
+    if (!id) return NextResponse.json({ success: false, message: 'Missing question ID' }, { status: 400 });
 
     await query(
       `UPDATE quiz_questions SET course_id = ?, question = ?, option_a = ?, option_b = ?, option_c = ?, option_d = ?, correct_option = ? WHERE id = ?`,
@@ -71,6 +119,9 @@ export async function PUT(request) {
 }
 
 export async function DELETE(request) {
+  const auth = requireAdmin(request);
+  if (!auth.authorized) return auth.response;
+
   try {
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');

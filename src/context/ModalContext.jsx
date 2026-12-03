@@ -1,11 +1,15 @@
 'use client';
 
-import React, { createContext, useContext, useState } from 'react';
+import React, { createContext, useContext, useState, useCallback } from 'react';
+import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { useAuth } from './AuthContext';
 import { useToast } from './ToastContext';
 import { api } from '../services/api';
-import SkillAssessmentModal from '../components/SkillAssessmentModal';
+
+const SkillAssessmentModal = dynamic(() => import('../components/SkillAssessmentModal'), {
+  ssr: false
+});
 
 const ModalContext = createContext();
 
@@ -20,8 +24,9 @@ export function ModalProvider({ children }) {
   });
 
   // Direct enrollment logic — No forms to fill!
-  const enrollInCourse = async (courseTitle = 'Python Programming', scholarshipData = null) => {
+  const enrollInCourse = useCallback(async (courseTitle = 'Python Programming', scholarshipData = null) => {
     const title = typeof courseTitle === 'string' ? courseTitle : (courseTitle?.title || 'Python Programming');
+    const courseSlug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 
     let currentUser = user;
     if (!currentUser && typeof window !== 'undefined') {
@@ -31,16 +36,21 @@ export function ModalProvider({ children }) {
       } catch (e) {}
     }
 
-    // 1. If student is not logged in, route to login with course enrollment intent
+    // 1. If not logged in, route to login with course enrollment intent
     if (!currentUser) {
       showToast(`Please sign in to enroll in ${title}`, 'info');
       router.push(`/login?action=enroll&course=${encodeURIComponent(title)}`);
       return;
     }
 
+    // Prevent admins from accidentally enrolling as students
+    if (currentUser.role === 'admin') {
+      showToast('Please sign in with a student account to enroll in courses.', 'info');
+      return;
+    }
+
     // 2. Check if already enrolled
     const existing = currentUser.enrolledCourses || [];
-    const courseSlug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
     const alreadyEnrolled = existing.some(c => c.title === title || c.id === courseSlug);
 
     if (alreadyEnrolled) {
@@ -49,16 +59,22 @@ export function ModalProvider({ children }) {
       return;
     }
 
-    // 3. Direct Enrollment: Save to MySQL and add to session without any forms
+    // 3. Direct Enrollment: Save to MySQL and add to session
     try {
-      await api.submitEnrollment({
+      const res = await api.submitEnrollment({
         studentName: currentUser.name || 'Student',
         studentEmail: currentUser.email,
         studentPhone: currentUser.phone || '',
+        courseId: courseSlug,
         courseTitle: title,
         discountApplied: scholarshipData ? `${scholarshipData.discountPercent}% OFF` : 'None',
         finalPrice: scholarshipData ? scholarshipData.finalPrice : 'Standard Fee'
       });
+
+      if (!res || res.success === false) {
+        showToast(res?.message || 'Unable to complete enrollment right now. Please try again.', 'error');
+        return;
+      }
 
       if (addEnrolledCourse) {
         addEnrolledCourse(title, scholarshipData);
@@ -66,36 +82,29 @@ export function ModalProvider({ children }) {
       showToast(`Successfully enrolled in ${title}! Welcome to the course! 🎉`, 'success');
       router.push('/student/dashboard');
     } catch (err) {
-      // Fallback local session enrollment even on network timeout
-      if (addEnrolledCourse) {
-        addEnrolledCourse(title, scholarshipData);
-      }
-      showToast(`Enrolled in ${title}!`, 'success');
-      router.push('/student/dashboard');
+      showToast('Unable to complete enrollment right now. Please try again.', 'error');
     }
-  };
+  }, [user, addEnrolledCourse, showToast, router]);
 
-  // Alias for backwards compatibility with any existing openEnrollModal calls
-  const openEnrollModal = (courseTitle, scholarshipData = null) => {
+  const openEnrollModal = useCallback((courseTitle, scholarshipData = null) => {
     enrollInCourse(courseTitle, scholarshipData);
-  };
+  }, [enrollInCourse]);
 
-  const closeEnrollModal = () => {};
+  const closeEnrollModal = useCallback(() => {}, []);
 
-  // Open Skill Assessment Modal
-  const openAssessmentModal = (course) => {
+  const openAssessmentModal = useCallback((course) => {
     setAssessmentModal({
       isOpen: true,
       course: course || { title: 'Python Programming' }
     });
-  };
+  }, []);
 
-  const closeAssessmentModal = () => {
+  const closeAssessmentModal = useCallback(() => {
     setAssessmentModal({
       isOpen: false,
       course: null
     });
-  };
+  }, []);
 
   return (
     <ModalContext.Provider
@@ -109,16 +118,18 @@ export function ModalProvider({ children }) {
     >
       {children}
 
-      {/* Global Skill Assessment Modal */}
-      <SkillAssessmentModal
-        isOpen={assessmentModal.isOpen}
-        onClose={closeAssessmentModal}
-        course={assessmentModal.course}
-        onEnrollWithDiscount={(courseObj, scoreResult) => {
-          closeAssessmentModal();
-          enrollInCourse(courseObj.title, scoreResult);
-        }}
-      />
+      {/* Global Skill Assessment Modal (Lazy-loaded) */}
+      {assessmentModal.isOpen && (
+        <SkillAssessmentModal
+          isOpen={assessmentModal.isOpen}
+          onClose={closeAssessmentModal}
+          course={assessmentModal.course}
+          onEnrollWithDiscount={(courseObj, scoreResult) => {
+            closeAssessmentModal();
+            enrollInCourse(courseObj.title, scoreResult);
+          }}
+        />
+      )}
     </ModalContext.Provider>
   );
 }

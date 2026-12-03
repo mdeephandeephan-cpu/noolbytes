@@ -1,10 +1,14 @@
 import { NextResponse } from 'next/server';
 import { query, getInMemoryStore } from '@/lib/db';
+import { requireAdmin } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
-export async function GET() {
+export async function GET(request) {
+  const auth = requireAdmin(request);
+  if (!auth.authorized) return auth.response;
+
   const store = getInMemoryStore();
   let dbItems = [];
 
@@ -47,7 +51,7 @@ export async function GET() {
     console.warn('[API] GET /api/admin/resources/corporate-training DB fallback:', err.message || err);
   }
 
-  const combined = [...store.corporate, ...dbItems];
+  const combined = [...dbItems, ...store.corporate];
   const uniqueMap = new Map();
   combined.forEach((item) => {
     const key = `${(item.email || '').toLowerCase()}_${(item.company || '').toLowerCase()}`;
@@ -62,6 +66,9 @@ export async function GET() {
 }
 
 export async function PUT(request) {
+  const auth = requireAdmin(request);
+  if (!auth.authorized) return auth.response;
+
   try {
     const { id, status } = await request.json();
     if (!id || !status) return NextResponse.json({ success: false, message: 'Missing arguments' }, { status: 400 });
@@ -84,6 +91,9 @@ export async function PUT(request) {
 }
 
 export async function DELETE(request) {
+  const auth = requireAdmin(request);
+  if (!auth.authorized) return auth.response;
+
   try {
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');

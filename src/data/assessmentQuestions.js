@@ -1,18 +1,22 @@
 // 15 Multiple Choice Questions per Track (Python, Java, Data Science, AI/ML, Full Stack, SQL)
 
 export const TRACK_BASE_PRICES = {
-  'python': 8999,
-  'python-programming': 8999,
-  'java': 9099,
-  'java-programming': 9099,
-  'datascience': 14999,
-  'data-science-masterclass': 14999,
-  'aiml': 18999,
-  'ai-machine-learning-engineering': 18999,
-  'fullstack': 16999,
-  'full-stack-web-development': 16999,
-  'sql': 6999,
-  'sql-database-engineering': 6999
+  'python': 4999,
+  'python-programming': 4999,
+  'java': 5499,
+  'java-programming': 5499,
+  'datascience': 8999,
+  'data-science': 8999,
+  'data-science-masterclass': 8999,
+  'aiml': 11999,
+  'ai-machine-learning': 11999,
+  'ai-machine-learning-engineering': 11999,
+  'fullstack': 9999,
+  'full-stack-development': 9999,
+  'full-stack-web-development': 9999,
+  'sql': 3999,
+  'sql-database': 3999,
+  'sql-database-engineering': 3999
 };
 
 export const ASSESSMENT_QUESTIONS = {
@@ -114,8 +118,8 @@ export const ASSESSMENT_QUESTIONS = {
   // 6. SQL & Database Engineering Track
   sql: [
     { id: 1, question: "Which SQL clause is used to filter records after aggregation with GROUP BY?", options: ["WHERE", "ORDER BY", "HAVING", "LIMIT"], correct: 2 },
-    { id: 2, question: "Which SQL constraint ensures unique values in a column and cannot contain NULL?", options: ["FOREIGN KEY", "PRIMARY KEY", "CHECK", "DEFAULT"], correct: 1 },
-    { id: 3, question: "Which SQL keyword is used to sort the result set?", options: ["SORT BY", "ORDER BY", "GROUP BY font", "ARRANGE BY"], correct: 1 },
+    { id: 2, question: "Which SQL constraint ensures unique values in a column and disallows NULL?", options: ["FOREIGN KEY", "PRIMARY KEY", "CHECK", "DEFAULT"], correct: 1 },
+    { id: 3, question: "Which SQL keyword is used to sort the result set?", options: ["SORT BY", "ORDER BY", "GROUP BY", "ARRANGE BY"], correct: 1 },
     { id: 4, question: "What type of JOIN returns all records when there is a match in either left or right table?", options: ["INNER JOIN", "LEFT JOIN", "RIGHT JOIN", "FULL OUTER JOIN"], correct: 3 },
     { id: 5, question: "Which SQL command is used to delete all rows from a table without logging individual row deletions?", options: ["DELETE", "DROP", "TRUNCATE", "REMOVE"], correct: 2 },
     { id: 6, question: "Which SQL command modifies existing records in a table?", options: ["CHANGE", "UPDATE", "MODIFY", "ALTER"], correct: 1 },

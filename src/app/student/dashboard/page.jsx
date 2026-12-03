@@ -36,9 +36,12 @@ export default function StudentDashboard() {
   const [studentBatches, setStudentBatches] = useState([]);
 
   React.useEffect(() => {
-    if (mounted && (!user || user.role !== 'student')) {
+    if (!mounted) return;
+    if (!user) {
       showToast('Please login to access your dashboard.', 'error');
       router.replace('/login?redirect=/student/dashboard');
+    } else if (user.role === 'admin') {
+      router.replace('/admin/dashboard');
     }
   }, [mounted, user, router, showToast]);
 
@@ -249,11 +252,11 @@ export default function StudentDashboard() {
               <ShieldCheck className="w-5 h-5 text-orange-600 shrink-0 mt-0.5" />
               <div>
                 <span className="font-extrabold block text-sm">NOOLBYTES Admin Issued Credential System</span>
-                Official certificate generation, printing, and PDF exports are managed exclusively by NOOLBYTES Administrators. Upon course completion, your credential is assigned a unique verification ID (`NB-2026-XXXXX`) which can be verified publicly.
+                Official certificate generation, printing, and PDF exports are managed exclusively by NOOLBYTES Administrators. Upon course completion, your credential is assigned a unique verification ID (<code className="px-1.5 py-0.5 rounded bg-white text-orange-700 font-mono font-bold border border-orange-200">NB-2026-XXXXX</code>) which can be verified publicly.
               </div>
             </div>
 
-            <h2 className="text-1xl font-bold text-slate-900 flex items-center gap-2">
+            <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2">
               <Award className="w-5 h-5 text-orange-500" /> Issued Verified Credentials ({certificates.length})
             </h2>
 

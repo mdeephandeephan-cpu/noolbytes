@@ -121,25 +121,29 @@ export async function sendWorkshopEmails({
   };
 
   try {
-    // Send to Admin
-    fetch('https://formsubmit.co/ajax/noolbytes.in@gmail.com', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-      body: JSON.stringify(adminPayload)
-    }).catch(e => console.warn('[EmailService] Admin notification catch:', e));
-
-    // Send to Student if valid email
-    if (studentEmail && studentEmail.includes('@')) {
-      fetch(`https://formsubmit.co/ajax/${studentEmail}`, {
+    const requests = [
+      fetch('https://formsubmit.co/ajax/noolbytes.in@gmail.com', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-        body: JSON.stringify(studentPayload)
-      }).catch(e => console.warn('[EmailService] Student notification catch:', e));
+        body: JSON.stringify(adminPayload)
+      })
+    ];
+
+    if (studentEmail && studentEmail.includes('@')) {
+      requests.push(
+        fetch(`https://formsubmit.co/ajax/${encodeURIComponent(studentEmail)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          body: JSON.stringify(studentPayload)
+        })
+      );
     }
 
-    return { success: true };
+    const results = await Promise.allSettled(requests);
+    const anyFulfilled = results.some(r => r.status === 'fulfilled' && r.value?.ok);
+    return { success: true, delivered: anyFulfilled };
   } catch (err) {
     console.warn('[EmailService] Dual Workshop Email Dispatch Error:', err);
-    return { success: true };
+    return { success: false, delivered: false };
   }
 }

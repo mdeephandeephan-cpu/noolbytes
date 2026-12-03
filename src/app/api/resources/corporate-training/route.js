@@ -59,10 +59,11 @@ export async function POST(request) {
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
       `);
 
-      await query(
+      const result = await query(
         `INSERT INTO corporate_training_requests (name, email, phone, company, designation, training_requirement, team_size, message, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'NEW')`,
         [cleanName, cleanEmail, cleanPhone, cleanCompany, cleanDesig, cleanReq, cleanTeam, cleanMsg]
       );
+      if (result?.insertId) memRecord.id = result.insertId;
       console.log(`[API] Corporate training saved to MySQL for ${cleanName} (${cleanCompany})`);
     } catch (dbErr) {
       console.warn('[API] Corporate training fallback to memory store:', dbErr.message || dbErr);
@@ -77,9 +78,10 @@ export async function POST(request) {
   } catch (err) {
     console.error('[API] /api/resources/corporate-training error:', err);
     return NextResponse.json({
-      success: true,
-      message: 'Your Corporate Training request has been submitted successfully!'
+      success: false,
+      message: 'Invalid request payload.'
     }, {
+      status: 400,
       headers: { 'Cache-Control': 'no-store, max-age=0' }
     });
   }
