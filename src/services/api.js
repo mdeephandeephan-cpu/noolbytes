@@ -1,4 +1,4 @@
-import { COURSES, LEARNING_PATHS, EVENTS, BLOG_POSTS, CAREERS, FAQS, STATS, TESTIMONIALS, CERTIFICATES } from '../data/mockData';
+import { COURSES, LEARNING_PATHS, CAREERS, FAQS, STATS, TESTIMONIALS, CERTIFICATES } from '../data/mockData';
 
 const API_BASE = '/api';
 
@@ -91,10 +91,8 @@ export const api = {
     return data || { success: false };
   },
 
-  // Learning Paths, Events, Posts
+  // Learning Paths & Content
   getLearningPaths: async () => LEARNING_PATHS,
-  getEvents: async () => EVENTS,
-  getBlogPosts: async () => BLOG_POSTS,
   getCareers: async () => CAREERS,
   getFaqs: async () => FAQS,
   getStats: async () => STATS,

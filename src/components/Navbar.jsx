@@ -61,13 +61,10 @@ export default function Navbar() {
     { name: 'Home', path: homePath },
     { name: 'Courses', path: '/courses' },
     { name: 'Learning Paths', path: '/learning-paths' },
-    { name: 'Events', path: '/events' },
     { name: 'About', path: '/about' },
   ];
 
   const resourcesDropdown = [
-    { name: 'Knowledge Hub & Blog', path: '/blog' },
-    { name: 'Workshops', path: '/workshops' },
     { name: 'Certifications', path: '/certifications' },
     { name: 'Verify Certificate', path: '/verify-certificate' },
     { name: 'College Training', path: '/college-training' },

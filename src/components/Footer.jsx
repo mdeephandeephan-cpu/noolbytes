@@ -95,7 +95,6 @@ export default function Footer() {
             <ul className="space-y-2">
               <li><Link href="/courses" className="hover:text-orange-400 transition-colors">Courses</Link></li>
               <li><Link href="/learning-paths" className="hover:text-orange-400 transition-colors">Learning Paths</Link></li>
-              <li><Link href="/blog" className="hover:text-orange-400 transition-colors">Knowledge Hub</Link></li>
               <li><Link href="/certifications" className="hover:text-orange-400 transition-colors">Certifications</Link></li>
               <li><Link href="/verify-certificate" className="hover:text-orange-400 transition-colors">Verify Certificate</Link></li>
             </ul>
@@ -107,8 +106,7 @@ export default function Footer() {
             <ul className="space-y-2">
               <li><Link href="/college-training" className="hover:text-orange-400 transition-colors">College Training</Link></li>
               <li><Link href="/corporate-training" className="hover:text-orange-400 transition-colors">Corporate Training</Link></li>
-              <li><Link href="/events" className="hover:text-orange-400 transition-colors">Online Workshops</Link></li>
-              <li><Link href="/workshops" className="hover:text-orange-400 transition-colors">Technical Tracks</Link></li>
+              <li><Link href="/careers" className="hover:text-orange-400 transition-colors">Careers</Link></li>
               <li><Link href="/testimonials" className="hover:text-orange-400 transition-colors">Student Stories</Link></li>
             </ul>
           </div>

@@ -1,4 +1,4 @@
-import { COURSES, BLOG_POSTS } from '../data/mockData';
+import { COURSES } from '../data/mockData';
 
 const BASE_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://www.noolbytes.com';
 
@@ -7,10 +7,7 @@ export default function sitemap() {
     '',
     '/courses',
     '/learning-paths',
-    '/events',
-    '/workshops',
     '/about',
-    '/blog',
     '/certifications',
     '/verify-certificate',
     '/college-training',
@@ -37,12 +34,5 @@ export default function sitemap() {
     priority: 0.85
   }));
 
-  const blogRoutes = (BLOG_POSTS || []).map((post) => ({
-    url: `${BASE_URL}/blog/${post.id}`,
-    lastModified: new Date(),
-    changeFrequency: 'monthly',
-    priority: 0.75
-  }));
-
-  return [...staticRoutes, ...courseRoutes, ...blogRoutes];
+  return [...staticRoutes, ...courseRoutes];
 }
