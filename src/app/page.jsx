@@ -125,22 +125,22 @@ export default function Home() {
 
   return (
     <div className="space-y-24 pb-20 overflow-x-hidden">
-      {/* HERO SECTION WITH HANGING SIGN SWINGING ANIMATION */}
-      <section className="relative pt-8 lg:pt-12 pb-12 overflow-hidden">
+      {/* HERO SECTION WITH HANGING SIGN SWINGING ANIMATION — AUTO-FITS VIEWPORT */}
+      <section className="relative min-h-[calc(100dvh-5rem)] flex flex-col justify-center py-6 sm:py-10 overflow-hidden">
         {/* Animated Radial Pulse Glow Background */}
         <div
           aria-hidden="true"
-          className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-[750px] h-[450px] bg-gradient-to-b from-orange-200/50 via-sky-100/30 to-transparent blur-[140px] rounded-full pointer-events-none animate-pulse-glow"
+          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-[780px] h-[480px] bg-gradient-to-b from-orange-200/50 via-sky-100/30 to-transparent blur-[140px] rounded-full pointer-events-none animate-pulse-glow"
         ></div>
 
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-          <div className="text-center max-w-4xl mx-auto space-y-6">
+        <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+          <div className="text-center max-w-5xl mx-auto w-full space-y-4 sm:space-y-6 lg:space-y-7">
             {/* PHYSICALLY SUSPENDED HANGING SIGN */}
-            <div className="flex flex-col items-center justify-center relative pt-3 z-20">
+            <div className="flex flex-col items-center justify-center relative pt-2 z-20">
               <div className="relative inline-flex flex-col items-center animate-hanging-sign">
                 <svg
                   aria-hidden="true"
-                  className="w-48 sm:w-80 h-9 sm:h-12 overflow-visible pointer-events-none"
+                  className="w-56 sm:w-80 lg:w-96 h-7 sm:h-9 lg:h-11 overflow-visible pointer-events-none"
                   viewBox="0 0 300 48"
                   fill="none"
                   xmlns="http://www.w3.org/2000/svg"
@@ -165,102 +165,91 @@ export default function Home() {
                   <circle cx="232" cy="46" r="3.5" fill="#FFFFFF" stroke="#FF6B00" strokeWidth="2" />
                 </svg>
 
-                <div className="inline-flex items-center gap-1.5 sm:gap-2 px-4 sm:px-6 py-2 rounded-full bg-orange-50/90 border border-orange-200 text-orange-600 text-[11px] sm:text-sm font-bold uppercase tracking-wider shadow-md backdrop-blur-md -mt-1 relative whitespace-nowrap">
-                  <Sparkles className="w-3.5 h-3.5 text-orange-500 animate-spin shrink-0" style={{ animationDuration: '6s' }} />
+                <div className="inline-flex items-center gap-2 px-5 sm:px-8 py-2 sm:py-2.5 rounded-full bg-orange-50/90 border border-orange-200 text-orange-600 text-xs sm:text-base font-bold uppercase tracking-wider shadow-md backdrop-blur-md -mt-1 relative whitespace-nowrap">
+                  <Sparkles className="w-4 h-4 sm:w-5 sm:h-5 text-orange-500 animate-spin shrink-0" style={{ animationDuration: '6s' }} />
                   <span>NOOLBYTES = KNOWLEDGE × TECHNOLOGY</span>
                 </div>
               </div>
             </div>
 
-            <h1 className="text-5xl sm:text-6xl lg:text-7xl font-extrabold text-[#0B132A] tracking-tight leading-[1.1] animate-fade-in-up">
-              Build Your Future With{' '}
+            <h1 className="text-[2.75rem] sm:text-7xl lg:text-[clamp(4.25rem,8.8vh,6.25rem)] font-extrabold text-[#0B132A] tracking-tight leading-[1.06] animate-fade-in-up">
+              Build Your Future With
+              <br />
               <span className="inline-block">
                 <span className="text-[#FF6B00]">Tech</span>
                 <span className="animate-shimmer-text">nology</span>
               </span>
             </h1>
 
-            <p className="text-xl sm:text-2xl font-bold text-[#FF6B00] tracking-wide animate-fade-in-up" style={{ animationDelay: '150ms' }}>
+            <p className="text-xl sm:text-3xl lg:text-[clamp(1.75rem,3.4vh,2.35rem)] font-bold text-[#FF6B00] tracking-wide animate-fade-in-up" style={{ animationDelay: '150ms' }}>
               Learn. Build. Innovate.
             </p>
 
-            <p className="text-slate-600 text-base sm:text-lg max-w-2xl mx-auto leading-relaxed font-medium animate-fade-in-up" style={{ animationDelay: '250ms' }}>
+            <p className="text-slate-600 text-base sm:text-xl lg:text-[clamp(1.15rem,2.3vh,1.4rem)] max-w-3xl mx-auto leading-relaxed font-medium animate-fade-in-up" style={{ animationDelay: '250ms' }}>
               Master programming, AI, Data Science, and modern technologies through practical learning, real-world projects, and industry-oriented training.
             </p>
 
-            <div className="pt-4 flex flex-col sm:flex-row items-center justify-center gap-4 animate-fade-in-up" style={{ animationDelay: '350ms' }}>
+            <div className="pt-2 sm:pt-3 grid grid-cols-2 sm:flex sm:flex-row items-center justify-center gap-3 sm:gap-5 animate-fade-in-up" style={{ animationDelay: '350ms' }}>
               <Link
                 href="/courses"
-                className="w-full sm:w-auto px-8 py-3.5 rounded-2xl text-base font-bold text-white bg-gradient-to-r from-[#FF6B00] to-[#EA580C] hover:from-orange-600 hover:to-amber-700 shadow-xl shadow-orange-500/25 hover:shadow-orange-500/35 transition-all transform hover:-translate-y-1 active:translate-y-0 flex items-center justify-center gap-2 group"
+                className="w-full sm:w-auto px-5 sm:px-10 py-3.5 sm:py-4 rounded-2xl text-sm sm:text-lg font-bold text-white bg-gradient-to-r from-[#FF6B00] to-[#EA580C] hover:from-orange-600 hover:to-amber-700 shadow-xl shadow-orange-500/25 hover:shadow-orange-500/35 transition-all transform hover:-translate-y-0.5 active:translate-y-0 flex items-center justify-center gap-2 group whitespace-nowrap"
               >
                 <span>Explore Courses</span>
-                <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
+                <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5 group-hover:translate-x-1 transition-transform shrink-0" />
               </Link>
 
               <Link
                 href={joinHref}
-                className="w-full sm:w-auto px-8 py-3.5 rounded-2xl text-base font-bold text-slate-800 bg-white hover:bg-slate-50 border border-slate-200 shadow-sm transition-all transform hover:-translate-y-1 active:translate-y-0 flex items-center justify-center gap-2 group"
+                className="w-full sm:w-auto px-5 sm:px-10 py-3.5 sm:py-4 rounded-2xl text-sm sm:text-lg font-bold text-slate-800 bg-white hover:bg-slate-50 border border-slate-200 shadow-sm transition-all transform hover:-translate-y-0.5 active:translate-y-0 flex items-center justify-center gap-2 group whitespace-nowrap"
               >
                 <span>Join NOOLBYTES</span>
-                <Zap className="w-4 h-4 text-orange-500 group-hover:rotate-12 transition-transform" />
+                <Zap className="w-4 h-4 sm:w-5 sm:h-5 text-orange-500 group-hover:rotate-12 transition-transform shrink-0" />
               </Link>
             </div>
           </div>
+        </div>
+      </section>
 
-          {/* ANIMATED PRACTICAL PIPELINE COMPONENT */}
-          <div className="mt-16 max-w-5xl mx-auto animate-fade-in-up" style={{ animationDelay: '450ms' }}>
-            <div className="glass-card rounded-3xl p-5 sm:p-8 border border-slate-200/90 shadow-xl relative overflow-hidden bg-white hover:shadow-2xl transition-all duration-500">
-              <div className="text-xs font-bold text-slate-500 uppercase tracking-widest text-center mb-6 flex items-center justify-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
-                <span>NOOLBYTES INTERACTIVE PRACTICAL PIPELINE</span>
-              </div>
+      {/* ANIMATED PRACTICAL PIPELINE SECTION */}
+      <section className="relative max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 animate-fade-in-up">
+        <div className="glass-card rounded-3xl p-5 sm:p-8 border border-slate-200/90 shadow-xl relative overflow-hidden bg-white hover:shadow-2xl transition-all duration-500">
+          <div className="text-xs font-bold text-slate-500 uppercase tracking-widest text-center mb-6 flex items-center justify-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+            <span>NOOLBYTES INTERACTIVE PRACTICAL PIPELINE</span>
+          </div>
 
-              {/* Pipeline Step Nodes */}
-              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 sm:gap-4 relative z-10">
-                {pipeline.map((step, idx) => {
-                  const Icon = step.icon;
-                  const isActive = activePipelineStep === idx;
-                  const isLast = idx === pipeline.length - 1;
-                  return (
-                    <button
-                      type="button"
-                      key={step.name}
-                      onClick={() => setActivePipelineStep(idx)}
-                      className={`flex flex-col items-center p-3.5 sm:p-5 rounded-2xl border transition-all duration-500 cursor-pointer ${
-                        isLast ? 'col-span-2 sm:col-span-1' : ''
-                      } ${
-                        isActive
-                          ? `${step.color} shadow-xl sm:scale-105 font-bold ring-2 ring-orange-400 -translate-y-0.5`
-                          : 'bg-slate-50 border-slate-200 text-slate-500 hover:border-slate-300 hover:text-slate-800'
-                      }`}
-                    >
-                      <Icon className={`w-6 h-6 sm:w-8 sm:h-8 mb-2 transition-transform duration-300 ${isActive ? 'animate-bounce' : ''}`} />
-                      <span className="text-xs sm:text-sm font-bold">{step.name}</span>
-                    </button>
-                  );
-                })}
-              </div>
+          {/* Pipeline Step Nodes */}
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 sm:gap-4 relative z-10">
+            {pipeline.map((step, idx) => {
+              const Icon = step.icon;
+              const isActive = activePipelineStep === idx;
+              const isLast = idx === pipeline.length - 1;
+              return (
+                <button
+                  type="button"
+                  key={step.name}
+                  onClick={() => setActivePipelineStep(idx)}
+                  className={`flex flex-col items-center p-3.5 sm:p-5 rounded-2xl border transition-all duration-500 cursor-pointer ${
+                    isLast ? 'col-span-2 sm:col-span-1' : ''
+                  } ${
+                    isActive
+                      ? `${step.color} shadow-xl sm:scale-105 font-bold ring-2 ring-orange-400 -translate-y-0.5`
+                      : 'bg-slate-50 border-slate-200 text-slate-500 hover:border-slate-300 hover:text-slate-800'
+                  }`}
+                >
+                  <Icon className={`w-6 h-6 sm:w-8 sm:h-8 mb-2 transition-transform duration-300 ${isActive ? 'animate-bounce' : ''}`} />
+                  <span className="text-xs sm:text-sm font-bold">{step.name}</span>
+                </button>
+              );
+            })}
+          </div>
 
-              {/* Animated Progress Bar */}
-              <div className="w-full bg-slate-100 h-1.5 rounded-full mt-6 overflow-hidden">
-                <div
-                  className="bg-gradient-to-r from-orange-500 via-amber-400 to-sky-500 h-full rounded-full transition-all duration-700"
-                  style={{ width: `${((activePipelineStep + 1) / pipeline.length) * 100}%` }}
-                ></div>
-              </div>
-
-              {/* Terminal Code Output Bar */}
-              <div className="mt-4 p-4 rounded-2xl bg-slate-900 border border-slate-800 text-xs sm:text-sm font-mono text-slate-200 flex items-center justify-between shadow-inner">
-                <div className="flex items-center gap-2 truncate">
-                  <span className="text-orange-400 font-bold">$</span>
-                  <span className="truncate">noolbytes run --stage=<strong className="text-orange-400">{pipeline[activePipelineStep].name.toLowerCase()}</strong></span>
-                  <span className="w-2 h-4 bg-orange-400 animate-pulse shrink-0"></span>
-                </div>
-                <span className="text-emerald-400 font-bold hidden sm:flex items-center gap-1 shrink-0">
-                  <CheckCircle2 className="w-4 h-4" /> Stage {activePipelineStep + 1} Active
-                </span>
-              </div>
-            </div>
+          {/* Animated Progress Bar */}
+          <div className="w-full bg-slate-100 h-1.5 rounded-full mt-6 overflow-hidden">
+            <div
+              className="bg-gradient-to-r from-orange-500 via-amber-400 to-sky-500 h-full rounded-full transition-all duration-700"
+              style={{ width: `${((activePipelineStep + 1) / pipeline.length) * 100}%` }}
+            ></div>
           </div>
         </div>
       </section>
