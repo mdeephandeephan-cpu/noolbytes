@@ -1,4 +1,28 @@
+const fs = require('fs');
+const path = require('path');
 const mysql = require('mysql2/promise');
+
+function loadEnvFile(filePath) {
+  if (!fs.existsSync(filePath)) return;
+  const content = fs.readFileSync(filePath, 'utf8');
+  for (const rawLine of content.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith('#')) continue;
+    const eqIndex = line.indexOf('=');
+    if (eqIndex === -1) continue;
+    const key = line.slice(0, eqIndex).trim();
+    let val = line.slice(eqIndex + 1).trim();
+    if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
+      val = val.slice(1, -1);
+    }
+    if (key && process.env[key] === undefined) {
+      process.env[key] = val;
+    }
+  }
+}
+
+loadEnvFile(path.resolve(process.cwd(), '.env.local'));
+loadEnvFile(path.resolve(process.cwd(), '.env'));
 
 const dbConfig = {
   host: process.env.DB_HOST,
@@ -10,12 +34,25 @@ const dbConfig = {
 };
 
 async function initDB() {
-  if (!dbConfig.host || !dbConfig.user || !dbConfig.password || !dbConfig.database) {
-    throw new Error('Missing DB_HOST, DB_USER, DB_PASSWORD, or DB_NAME environment variables.');
+  if (!dbConfig.host || !dbConfig.user || !dbConfig.database) {
+    throw new Error('Missing DB_HOST, DB_USER, or DB_NAME environment variables.');
   }
-  console.log(`Connecting to MySQL database server at ${dbConfig.host}...`);
-  const conn = await mysql.createConnection(dbConfig);
-  console.log('Successfully connected to MySQL database!');
+  const safeDbName = String(dbConfig.database).replace(/[^a-zA-Z0-9_]/g, '');
+  if (!safeDbName) {
+    throw new Error('Invalid DB_NAME environment variable.');
+  }
+
+  console.log(`Connecting to MySQL database server at ${dbConfig.host}:${dbConfig.port}...`);
+  const conn = await mysql.createConnection({
+    host: dbConfig.host,
+    port: dbConfig.port,
+    user: dbConfig.user,
+    password: dbConfig.password ?? '',
+    connectTimeout: dbConfig.connectTimeout
+  });
+  await conn.query(`CREATE DATABASE IF NOT EXISTS \`${safeDbName}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`);
+  await conn.query(`USE \`${safeDbName}\``);
+  console.log(`Successfully connected to MySQL database "${safeDbName}"!`);
 
   // 1. USERS TABLE
   console.log('Creating users table...');
@@ -188,9 +225,17 @@ async function initDB() {
       start_date VARCHAR(64),
       end_date VARCHAR(64),
       status ENUM('UPCOMING', 'ACTIVE', 'COMPLETED') DEFAULT 'ACTIVE',
+      gmeet_link VARCHAR(255) NULL,
+      gmeet_expires_at VARCHAR(64) NULL,
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
   `);
+  try {
+    await conn.query(`ALTER TABLE batches ADD COLUMN gmeet_link VARCHAR(255) NULL`);
+  } catch (e) {}
+  try {
+    await conn.query(`ALTER TABLE batches ADD COLUMN gmeet_expires_at VARCHAR(64) NULL`);
+  } catch (e) {}
 
   // 11. BATCH_STUDENTS TABLE
   console.log('Creating batch_students table...');

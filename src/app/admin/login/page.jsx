@@ -6,11 +6,13 @@ import Link from 'next/link';
 import { useAuth } from '../../../context/AuthContext';
 import { useToast } from '../../../context/ToastContext';
 import Logo from '../../../components/Logo';
-import { Shield, Lock, Mail, ArrowRight } from 'lucide-react';
+import { Shield, Lock, Mail, ArrowRight, Eye, EyeOff, AlertCircle } from 'lucide-react';
 
 export default function AdminLogin() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const { user, mounted, loginAdmin, logout } = useAuth();
   const { showToast } = useToast();
@@ -36,10 +38,12 @@ export default function AdminLogin() {
     setAlreadyLoggedIn(false);
     setEmail('');
     setPassword('');
+    setErrorMessage('');
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setErrorMessage('');
     setSubmitting(true);
     const res = await loginAdmin(email, password);
     setSubmitting(false);
@@ -48,7 +52,9 @@ export default function AdminLogin() {
       showToast('Logged in successfully to Admin Console!', 'success');
       router.push('/admin/dashboard');
     } else {
-      showToast(res.message, 'error');
+      const msg = res.message || 'Invalid email address or password.';
+      setErrorMessage(msg);
+      showToast(msg, 'error');
     }
   };
 
@@ -103,6 +109,13 @@ export default function AdminLogin() {
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
+          {errorMessage && (
+            <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-start gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-600" />
+              <span>{errorMessage}</span>
+            </div>
+          )}
+
           <div>
             <label className="block text-xs font-bold text-slate-700 mb-1">Admin Email Address</label>
             <div className="relative">
@@ -110,8 +123,9 @@ export default function AdminLogin() {
               <input
                 type="email"
                 required
+                autoComplete="username"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => { setEmail(e.target.value); if (errorMessage) setErrorMessage(''); }}
                 placeholder="admin@noolbytes.com"
                 className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 focus:border-orange-500 rounded-2xl text-sm font-medium text-slate-900 placeholder-slate-400 outline-none"
               />
@@ -123,20 +137,29 @@ export default function AdminLogin() {
             <div className="relative">
               <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
               <input
-                type="password"
+                type={showPassword ? 'text' : 'password'}
                 required
+                autoComplete="current-password"
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                onChange={(e) => { setPassword(e.target.value); if (errorMessage) setErrorMessage(''); }}
                 placeholder="••••••••"
-                className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 focus:border-orange-500 rounded-2xl text-sm text-slate-900 outline-none"
+                className="w-full pl-10 pr-10 py-2.5 bg-slate-50 border border-slate-200 focus:border-orange-500 rounded-2xl text-sm text-slate-900 outline-none"
               />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 p-1 cursor-pointer"
+              >
+                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
             </div>
           </div>
 
           <button
             type="submit"
             disabled={submitting}
-            className="w-full py-3.5 bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm rounded-2xl shadow-md transition-all flex items-center justify-center gap-2"
+            className="w-full py-3.5 bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm rounded-2xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
           >
             <span>{submitting ? 'Authenticating...' : 'Sign In to Admin Panel'}</span>
             <ArrowRight className="w-4 h-4 text-orange-400" />

@@ -131,7 +131,6 @@ export default function Footer() {
         <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
           <p>© 2026 NOOLBYTES. All rights reserved. Learn. Build. Innovate.</p>
           <div className="flex items-center gap-6">
-            <Link href="/admin/login" className="hover:text-white transition-colors font-semibold">Admin Portal</Link>
             <Link href="/login" className="hover:text-white transition-colors font-semibold">Student Portal</Link>
           </div>
         </div>

@@ -152,6 +152,24 @@ function loadStore() {
       const raw = fs.readFileSync(DB_FILE_PATH, 'utf8');
       const parsed = JSON.parse(raw);
       if (parsed && Array.isArray(parsed.users)) {
+        const envAdminEmail = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
+        const envAdminPassword = (process.env.ADMIN_PASSWORD || '').trim();
+        if (envAdminEmail && envAdminPassword) {
+          const existingEnvAdmin = parsed.users.find((u) => (u.email || '').toLowerCase() === envAdminEmail);
+          if (!existingEnvAdmin) {
+            parsed.users.push({
+              id: 'adm_env',
+              name: 'Administrator',
+              email: envAdminEmail,
+              password: hashPassword(envAdminPassword),
+              role: 'admin',
+              phone: '+91 98400 00001',
+              joined_date: 'January 2026',
+              created_at: new Date().toISOString()
+            });
+            saveStore(parsed);
+          }
+        }
         global._noolbytesFallbackDb = parsed;
         return global._noolbytesFallbackDb;
       }
@@ -160,7 +178,23 @@ function loadStore() {
     console.warn('[FallbackDB] Failed to read disk cache, re-seeding:', err.message || err);
   }
 
-  global._noolbytesFallbackDb = createInitialData();
+  const seeded = createInitialData();
+  const envAdminEmail = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
+  const envAdminPassword = (process.env.ADMIN_PASSWORD || '').trim();
+  if (envAdminEmail && envAdminPassword && !seeded.users.some((u) => (u.email || '').toLowerCase() === envAdminEmail)) {
+    seeded.users.push({
+      id: 'adm_env',
+      name: 'Administrator',
+      email: envAdminEmail,
+      password: hashPassword(envAdminPassword),
+      role: 'admin',
+      phone: '+91 98400 00001',
+      joined_date: 'January 2026',
+      created_at: new Date().toISOString()
+    });
+  }
+
+  global._noolbytesFallbackDb = seeded;
   saveStore(global._noolbytesFallbackDb);
   return global._noolbytesFallbackDb;
 }

@@ -183,12 +183,6 @@ function LoginFormContent() {
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-orange-50 text-orange-600 text-xs font-bold uppercase tracking-wider border border-orange-200">
               <GraduationCap className="w-4 h-4" /> Student Portal
             </div>
-            <Link
-              href="/admin/login"
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 hover:bg-slate-900 text-slate-700 hover:text-white text-xs font-bold transition-all border border-slate-200"
-            >
-              <Shield className="w-3.5 h-3.5 text-orange-500" /> Admin Console
-            </Link>
           </div>
           <h1 className="text-2xl font-extrabold text-slate-900 pt-1">
             {isRegister ? 'Create Your Student Account' : 'Sign In to Your Account'}
@@ -344,16 +338,6 @@ function LoginFormContent() {
             <ArrowRight className="w-4 h-4" />
           </button>
         </form>
-
-        <div className="pt-4 text-center border-t border-slate-100 text-xs">
-          <p className="text-slate-600 font-medium flex items-center justify-center gap-1.5">
-            <Shield className="w-3.5 h-3.5 text-slate-500" />
-            <span>Are you an administrator?</span>
-            <Link href="/admin/login" className="text-orange-600 font-bold hover:underline">
-              Admin Login
-            </Link>
-          </p>
-        </div>
       </div>
     </div>
   );
