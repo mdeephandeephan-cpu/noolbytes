@@ -47,26 +47,19 @@ function LoginFormContent() {
       setAlreadyLoggedIn(true);
 
       if (action === 'enroll' && courseParam) {
-        // Direct enrollment without any forms
-        api.submitEnrollment({
-          studentName: currentUser.name || 'Student',
-          studentEmail: currentUser.email,
-          courseTitle: courseParam,
-          discountApplied: 'None',
-          finalPrice: 'Standard Fee'
-        }).catch(() => {});
-        if (addEnrolledCourse) addEnrolledCourse(courseParam);
-        showToast(`Successfully enrolled in ${courseParam}!`, 'success');
-        router.replace('/student/dashboard');
+        const courseSlug = courseParam.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+        router.replace(`/courses/${encodeURIComponent(courseSlug)}?action=enroll`);
         return;
       }
 
       if (action === 'test') {
-        const targetBase = redirectPath || (currentUser.role === 'admin' ? '/admin/dashboard' : '/student/dashboard');
+        if (courseParam) {
+          const courseSlug = courseParam.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+          router.replace(`/courses/${encodeURIComponent(courseSlug)}?action=test`);
+          return;
+        }
+        const targetBase = redirectPath || (currentUser.role === 'admin' ? '/admin/dashboard' : '/courses');
         router.replace(targetBase);
-        setTimeout(() => {
-          openAssessmentModal({ title: courseParam || 'Python Programming' });
-        }, 300);
         return;
       }
 
@@ -77,26 +70,19 @@ function LoginFormContent() {
 
   const handlePostAuthAction = (userObj) => {
     if (action === 'enroll' && courseParam) {
-      // Direct enrollment on login / register without any forms
-      api.submitEnrollment({
-        studentName: userObj?.name || 'Student',
-        studentEmail: userObj?.email,
-        courseTitle: courseParam,
-        discountApplied: 'None',
-        finalPrice: 'Standard Fee'
-      }).catch(() => {});
-      if (addEnrolledCourse) addEnrolledCourse(courseParam);
-      showToast(`Successfully enrolled in ${courseParam}! Welcome to NOOLBYTES! 🎉`, 'success');
-      router.replace('/student/dashboard');
+      const courseSlug = courseParam.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+      router.replace(`/courses/${encodeURIComponent(courseSlug)}?action=enroll`);
       return;
     }
 
     if (action === 'test') {
-      const targetBase = redirectPath || (userObj?.role === 'admin' ? '/admin/dashboard' : '/student/dashboard');
+      if (courseParam) {
+        const courseSlug = courseParam.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+        router.replace(`/courses/${encodeURIComponent(courseSlug)}?action=test`);
+        return;
+      }
+      const targetBase = redirectPath || (userObj?.role === 'admin' ? '/admin/dashboard' : '/courses');
       router.replace(targetBase);
-      setTimeout(() => {
-        openAssessmentModal({ title: courseParam || 'Python Programming' });
-      }, 300);
       return;
     }
 

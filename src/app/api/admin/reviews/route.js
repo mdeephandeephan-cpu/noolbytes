@@ -9,7 +9,7 @@ export async function GET(request) {
   if (!auth.authorized) return auth.response;
 
   try {
-    const rows = await query('SELECT * FROM testimonials ORDER BY id DESC');
+    const rows = await query('SELECT * FROM noolbytes_testimonials ORDER BY id DESC');
     return NextResponse.json(rows);
   } catch (err) {
     console.error('[API] GET /api/admin/reviews error:', err);
@@ -25,11 +25,11 @@ export async function PUT(request) {
     const { id, action, verified } = await request.json();
 
     if (action === 'approve') {
-      await query('UPDATE testimonials SET status = ?, verified = ? WHERE id = ?', ['approved', true, id]);
+      await query('UPDATE noolbytes_testimonials SET status = ?, verified = ? WHERE id = ?', ['approved', true, id]);
     } else if (action === 'reject') {
-      await query('UPDATE testimonials SET status = ? WHERE id = ?', ['rejected', id]);
+      await query('UPDATE noolbytes_testimonials SET status = ? WHERE id = ?', ['rejected', id]);
     } else if (action === 'toggleVerified') {
-      await query('UPDATE testimonials SET verified = ? WHERE id = ?', [verified, id]);
+      await query('UPDATE noolbytes_testimonials SET verified = ? WHERE id = ?', [verified, id]);
     }
 
     return NextResponse.json({ success: true });
@@ -48,7 +48,7 @@ export async function DELETE(request) {
     const id = searchParams.get('id');
     if (!id) return NextResponse.json({ error: 'Missing ID' }, { status: 400 });
 
-    await query('DELETE FROM testimonials WHERE id = ?', [id]);
+    await query('DELETE FROM noolbytes_testimonials WHERE id = ?', [id]);
     return NextResponse.json({ success: true });
   } catch (err) {
     console.error('[API] DELETE /api/admin/reviews error:', err);

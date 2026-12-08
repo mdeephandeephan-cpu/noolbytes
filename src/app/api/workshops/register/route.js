@@ -6,7 +6,7 @@ export async function POST(request) {
     const { eventId, eventTitle, studentName, studentEmail, studentPhone } = await request.json();
 
     const result = await query(
-      `INSERT INTO workshop_registrations (event_id, event_title, student_name, student_email, student_phone, status) VALUES (?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO noolbytes_workshop_registrations (event_id, event_title, student_name, student_email, student_phone, status) VALUES (?, ?, ?, ?, ?, ?)`,
       [eventId || 'workshop-01', eventTitle || 'Online Workshop', studentName, studentEmail, studentPhone, 'REGISTERED']
     );
 

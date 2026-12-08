@@ -56,7 +56,10 @@ import {
   UserPlus,
   Save,
   AlertCircle,
-  ArrowLeft
+  ArrowLeft,
+  CreditCard,
+  Menu,
+  IndianRupee
 } from 'lucide-react';
 
 export default function AdminDashboard() {
@@ -81,6 +84,7 @@ export default function AdminDashboard() {
   }, [mounted, user, router, showToast]);
 
   const [activeTab, setActiveTab] = useState('overview');
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
   // Handle URL sync and browser back/forward history navigation within admin dashboard
   useEffect(() => {
@@ -142,8 +146,24 @@ export default function AdminDashboard() {
     failedStudents: 0,
     certificatesIssued: 0,
     reviewsReceived: 0,
-    avgReviewRating: '5.0'
+    avgReviewRating: '5.0',
+    totalPayments: 0,
+    totalRevenue: 0
   });
+
+  // Razorpay Payments State
+  const [payments, setPayments] = useState([]);
+  const [paymentsSummary, setPaymentsSummary] = useState({
+    totalRevenue: 0,
+    totalRevenueDisplay: '₹0',
+    paidCount: 0,
+    createdCount: 0,
+    failedCount: 0,
+    totalCount: 0
+  });
+  const [paymentSearch, setPaymentSearch] = useState('');
+  const [paymentFilter, setPaymentFilter] = useState('ALL');
+  const [selectedPayment, setSelectedPayment] = useState(null);
 
   // Certificate Modal State
   const [previewCert, setPreviewCert] = useState(null);
@@ -241,7 +261,7 @@ export default function AdminDashboard() {
     isPollingRef.current = true;
     setLoadingData(true);
     try {
-    const [revData, certData, stdData, crsData, qzData, statsData, batchData, msgData, colData, corpData, carData] = await Promise.all([
+    const [revData, certData, stdData, crsData, qzData, statsData, batchData, msgData, colData, corpData, carData, payData] = await Promise.all([
       api.getAdminReviews(),
       api.getAdminCertificates(),
       api.getStudentsDirectory(),
@@ -252,7 +272,8 @@ export default function AdminDashboard() {
       api.getAdminContactMessages(),
       api.getAdminCollegeTraining(),
       api.getAdminCorporateTraining(),
-      api.getAdminCareerApplications()
+      api.getAdminCareerApplications(),
+      api.getAdminPayments()
     ]);
     setReviews(Array.isArray(revData) ? revData : []);
     setIssuedCertificates(Array.isArray(certData) ? certData : []);
@@ -265,6 +286,10 @@ export default function AdminDashboard() {
     setCollegeRequests(Array.isArray(colData) ? colData : []);
     setCorporateRequests(Array.isArray(corpData) ? corpData : []);
     setCareerApps(Array.isArray(carData) ? carData : []);
+    setPayments(Array.isArray(payData?.payments) ? payData.payments : []);
+    if (payData?.summary) {
+      setPaymentsSummary(payData.summary);
+    }
     } finally {
       setLoadingData(false);
       isPollingRef.current = false;
@@ -698,6 +723,35 @@ export default function AdminDashboard() {
     }
   };
 
+  const handleDeletePayment = async (id) => {
+    if (window.confirm('Delete this payment record from database?')) {
+      const res = await api.deleteAdminPayment(id);
+      if (res && res.success) {
+        showToast('Payment record deleted from database.', 'info');
+        if (selectedPayment?.id === id) setSelectedPayment(null);
+        loadAllData();
+      } else {
+        showToast('Failed to delete payment record.', 'error');
+      }
+    }
+  };
+
+  const filteredPayments = Array.isArray(payments)
+    ? payments.filter((p) => {
+        const matchesStatus = paymentFilter === 'ALL' || p.status === paymentFilter;
+        const q = paymentSearch.trim().toLowerCase();
+        if (!q) return matchesStatus;
+        return (
+          matchesStatus &&
+          ((p.studentName || '').toLowerCase().includes(q) ||
+            (p.studentEmail || '').toLowerCase().includes(q) ||
+            (p.courseTitle || '').toLowerCase().includes(q) ||
+            (p.orderId || '').toLowerCase().includes(q) ||
+            (p.paymentId || '').toLowerCase().includes(q))
+        );
+      })
+    : [];
+
   const filteredStudents = Array.isArray(students) ? students.filter((s) => {
     return (s.name || '').toLowerCase().includes(studentSearch.toLowerCase()) ||
       (s.email || '').toLowerCase().includes(studentSearch.toLowerCase()) ||
@@ -709,102 +763,183 @@ export default function AdminDashboard() {
     router.push('/admin/login');
   };
 
+  const navItems = [
+    { id: 'overview', label: 'Analytics', icon: DollarSign },
+    { id: 'payments', label: 'Payments', icon: CreditCard, badge: paymentsSummary.paidCount || 0 },
+    { id: 'courses', label: 'Courses', icon: BookOpen },
+    { id: 'batches', label: 'Batches', icon: Layers },
+    { id: 'students', label: 'Students', icon: Users },
+    { id: 'certificates', label: 'Certificate Engine', icon: Award, highlight: true },
+    { id: 'quiz', label: 'Quizzes', icon: Zap },
+    { id: 'reviews', label: 'Reviews', icon: MessageSquare },
+    { id: 'contact', label: 'Contact Messages', icon: Mail, badge: unreadContactCount },
+    { id: 'college_training', label: 'College Training', icon: GraduationCap, badge: collegeRequests.filter(r => r.status === 'NEW').length },
+    { id: 'corporate_training', label: 'Corporate Training', icon: Building2, badge: corporateRequests.filter(r => r.status === 'NEW').length },
+    { id: 'career_applications', label: 'Careers', icon: Briefcase, badge: careerApps.filter(r => r.status === 'NEW').length }
+  ];
+
+  const handleSelectNav = (tabId) => {
+    handleTabChange(tabId);
+    setSidebarOpen(false);
+  };
+
   return (
     <div className="min-h-screen bg-slate-50/50 pb-20 pt-6">
-      
-      {/* Header Banner */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-8">
-        <div className="rounded-3xl p-6 sm:p-10 border-2 border-orange-500/30 bg-gradient-to-r from-slate-900 via-slate-800 to-orange-950 text-white shadow-2xl flex flex-col md:flex-row items-start md:items-center justify-between gap-6 relative overflow-hidden">
-          <div className="space-y-2 z-10">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-orange-500/20 text-orange-400 border border-orange-500/30 text-xs font-bold uppercase tracking-wider">
-              <ShieldCheck className="w-3.5 h-3.5" /> NOOLBYTES Systems Admin Portal
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-col lg:flex-row gap-6 items-start">
+
+        {/* Mobile Left Sidebar Backdrop */}
+        {sidebarOpen && (
+          <div
+            onClick={() => setSidebarOpen(false)}
+            className="fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-sm lg:hidden"
+          />
+        )}
+
+        {/* LEFT SIDE NAVIGATION PANEL */}
+        <aside
+          className={`fixed inset-y-0 left-0 z-50 w-72 bg-white border-r border-slate-200 shadow-2xl transform transition-transform duration-200 ease-out flex flex-col lg:static lg:z-auto lg:w-64 xl:w-72 lg:shrink-0 lg:sticky lg:top-20 lg:translate-x-0 lg:rounded-3xl lg:border lg:shadow-md lg:max-h-[calc(100vh-6rem)] ${
+            sidebarOpen ? 'translate-x-0' : '-translate-x-full'
+          }`}
+        >
+          <div className="p-5 border-b border-slate-100 flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-2xl bg-gradient-to-br from-orange-500 to-amber-600 text-white flex items-center justify-center shadow-md shadow-orange-500/20">
+                <ShieldCheck className="w-5 h-5" />
+              </div>
+              <div>
+                <span className="text-sm font-black text-slate-900 block leading-tight">Admin Console</span>
+                <span className="text-[10px] font-bold text-orange-600 uppercase tracking-wider">NOOLBYTES Portal</span>
+              </div>
             </div>
-            
-            <h1 className="text-2xl sm:text-4xl font-black tracking-tight">
-              Admin Dashboard & Control Center 🛠️
-            </h1>
-            <p className="text-slate-300 text-xs sm:text-sm font-medium max-w-xl">
-              Live MySQL database persistence for Courses, Batches, Quizzes, Student Accounts, Reviews, and Certificates.
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2 z-10">
             <button
-              onClick={() => {
-                loadAllData();
-                showToast('Live database submissions refreshed!', 'success');
-              }}
-              className="px-4 py-2.5 rounded-2xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold border border-white/20 transition-all flex items-center gap-1.5 cursor-pointer"
+              type="button"
+              onClick={() => setSidebarOpen(false)}
+              className="lg:hidden p-1.5 rounded-xl text-slate-400 hover:text-slate-800 hover:bg-slate-100 cursor-pointer"
+              aria-label="Close navigation menu"
             >
-              <RefreshCw className={`w-4 h-4 ${loadingData ? 'animate-spin text-orange-400' : 'text-slate-300'}`} />
-              <span>Refresh Live Data</span>
-            </button>
-
-            <button
-              onClick={handleLogout}
-              className="px-4 py-2.5 rounded-2xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 text-xs font-bold border border-rose-500/30 transition-all flex items-center gap-1.5 cursor-pointer"
-            >
-              <LogOut className="w-4 h-4" />
-              <span>Admin Logout</span>
+              <X className="w-5 h-5" />
             </button>
           </div>
-        </div>
-      </section>
 
-      {/* Navigation Tabs Bar — Premium Segmented Bar */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-8">
-        <div className="bg-white/90 backdrop-blur-md rounded-3xl p-2 border border-slate-200 shadow-md">
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 pt-0.5 px-0.5">
-            {[
-              { id: 'overview', label: 'Analytics', icon: DollarSign },
-              { id: 'contact', label: 'Contact Messages', icon: Mail, badge: unreadContactCount },
-              { id: 'college_training', label: 'College Training', icon: GraduationCap, badge: collegeRequests.filter(r => r.status === 'NEW').length },
-              { id: 'corporate_training', label: 'Corporate Training', icon: Building2, badge: corporateRequests.filter(r => r.status === 'NEW').length },
-              { id: 'career_applications', label: 'Careers', icon: Briefcase, badge: careerApps.filter(r => r.status === 'NEW').length },
-              { id: 'certificates', label: 'Certificate Engine', icon: Award, highlight: true },
-              { id: 'courses', label: 'Courses', icon: BookOpen },
-              { id: 'batches', label: 'Batches', icon: Layers },
-              { id: 'quiz', label: 'Quizzes', icon: Zap },
-              { id: 'reviews', label: 'Reviews', icon: MessageSquare },
-              { id: 'students', label: 'Students', icon: Users }
-            ].map((tab) => {
+          <nav className="flex-1 overflow-y-auto p-3 space-y-1">
+            {navItems.map((tab) => {
               const Icon = tab.icon;
               const active = activeTab === tab.id;
               return (
                 <button
                   key={tab.id}
-                  onClick={() => handleTabChange(tab.id)}
-                  className={`px-4 py-3 rounded-2xl text-xs font-extrabold transition-all flex items-center gap-2 shrink-0 cursor-pointer relative ${
+                  type="button"
+                  onClick={() => handleSelectNav(tab.id)}
+                  className={`w-full px-3.5 py-2.5 rounded-2xl text-xs font-extrabold transition-all flex items-center justify-between gap-2 cursor-pointer ${
                     active
-                      ? 'bg-gradient-to-r from-orange-500 to-amber-600 text-white shadow-lg shadow-orange-500/25 scale-[1.02]'
+                      ? 'bg-gradient-to-r from-orange-500 to-amber-600 text-white shadow-md shadow-orange-500/25'
                       : tab.highlight
-                      ? 'bg-orange-50 text-orange-700 hover:bg-orange-100 border border-orange-200/60'
-                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/80'
+                      ? 'bg-orange-50/80 text-orange-700 hover:bg-orange-100 border border-orange-200/60'
+                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
                   }`}
                 >
-                  <Icon className={`w-4 h-4 ${active ? 'text-white' : tab.highlight ? 'text-orange-500' : 'text-slate-400'}`} />
-                  <span>{tab.label}</span>
+                  <span className="flex items-center gap-2.5 min-w-0">
+                    <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-white' : tab.highlight ? 'text-orange-500' : 'text-slate-400'}`} />
+                    <span className="truncate">{tab.label}</span>
+                  </span>
                   {tab.badge > 0 && (
-                    <span className={`px-2 py-0.5 text-[10px] font-black rounded-full font-mono transition-transform animate-pulse ${
-                      active ? 'bg-white text-orange-600' : 'bg-orange-500 text-white'
-                    }`}>
+                    <span
+                      className={`px-2 py-0.5 text-[10px] font-black rounded-full font-mono shrink-0 ${
+                        active ? 'bg-white text-orange-600' : 'bg-orange-500 text-white'
+                      }`}
+                    >
                       {tab.badge}
                     </span>
                   )}
                 </button>
               );
             })}
-          </div>
-        </div>
-      </section>
+          </nav>
 
-      {/* MAIN TAB CONTENT AREA */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="p-3 border-t border-slate-100 space-y-2">
+            <button
+              type="button"
+              onClick={() => {
+                loadAllData();
+                showToast('Live database submissions refreshed!', 'success');
+              }}
+              className="w-full px-3.5 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${loadingData ? 'animate-spin text-orange-500' : 'text-slate-500'}`} />
+              <span>Refresh Live Data</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="w-full px-3.5 py-2.5 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span>Admin Logout</span>
+            </button>
+          </div>
+        </aside>
+
+        {/* RIGHT MAIN CONTENT AREA */}
+        <div className="flex-1 min-w-0 w-full space-y-8">
+
+          {/* Header Banner */}
+          <section>
+            <div className="rounded-3xl p-6 sm:p-8 border-2 border-orange-500/30 bg-gradient-to-r from-slate-900 via-slate-800 to-orange-950 text-white shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4 relative overflow-hidden">
+              <div className="space-y-2 z-10">
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setSidebarOpen(true)}
+                    className="lg:hidden p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/20 cursor-pointer"
+                    aria-label="Open navigation menu"
+                  >
+                    <Menu className="w-4 h-4" />
+                  </button>
+                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-orange-500/20 text-orange-400 border border-orange-500/30 text-xs font-bold uppercase tracking-wider">
+                    <ShieldCheck className="w-3.5 h-3.5" /> NOOLBYTES Systems Admin Portal
+                  </div>
+                </div>
+
+                <h1 className="text-2xl sm:text-3xl font-black tracking-tight">
+                  Admin Dashboard &amp; Control Center
+                </h1>
+                <p className="text-slate-300 text-xs sm:text-sm font-medium max-w-xl">
+                  Live MySQL persistence for Courses, Razorpay Payments, Batches, Quizzes, Student Accounts, Reviews, and Certificates.
+                </p>
+              </div>
+
+              <div className="flex items-center gap-2 z-10">
+                <button
+                  type="button"
+                  onClick={() => {
+                    loadAllData();
+                    showToast('Live database submissions refreshed!', 'success');
+                  }}
+                  className="px-4 py-2.5 rounded-2xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold border border-white/20 transition-all flex items-center gap-1.5 cursor-pointer"
+                >
+                  <RefreshCw className={`w-4 h-4 ${loadingData ? 'animate-spin text-orange-400' : 'text-slate-300'}`} />
+                  <span>Refresh Live Data</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="px-4 py-2.5 rounded-2xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 text-xs font-bold border border-rose-500/30 transition-all flex items-center gap-1.5 cursor-pointer"
+                >
+                  <LogOut className="w-4 h-4" />
+                  <span>Admin Logout</span>
+                </button>
+              </div>
+            </div>
+          </section>
+
+          {/* MAIN TAB CONTENT AREA */}
+          <section>
         
         {/* TAB 1: OVERVIEW & REAL MYSQL STATS */}
         {activeTab === 'overview' && (
           <div className="space-y-8 animate-in fade-in">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
               <div className="glass-card rounded-3xl p-6 border border-slate-200 bg-white space-y-2 shadow-sm">
                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Total Students</span>
                 <div className="flex items-center justify-between">
@@ -815,21 +950,25 @@ export default function AdminDashboard() {
               </div>
 
               <div className="glass-card rounded-3xl p-6 border border-slate-200 bg-white space-y-2 shadow-sm">
+                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Razorpay Revenue</span>
+                <div className="flex items-center justify-between">
+                  <span className="text-3xl font-black text-slate-900 font-mono">
+                    {paymentsSummary.totalRevenueDisplay || `₹${Number(dbStats.totalRevenue || 0).toLocaleString('en-IN')}`}
+                  </span>
+                  <CreditCard className="w-7 h-7 text-emerald-600" />
+                </div>
+                <span className="text-xs text-emerald-600 font-bold block">
+                  {paymentsSummary.paidCount || dbStats.totalPayments || 0} Paid Transactions
+                </span>
+              </div>
+
+              <div className="glass-card rounded-3xl p-6 border border-slate-200 bg-white space-y-2 shadow-sm">
                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Course Catalog</span>
                 <div className="flex items-center justify-between">
                   <span className="text-3xl font-black text-slate-900 font-mono">{dbStats.totalCourses || courses.length} Tracks</span>
                   <BookOpen className="w-7 h-7 text-sky-600" />
                 </div>
                 <span className="text-xs text-slate-500 font-medium block">Active Database Courses</span>
-              </div>
-
-              <div className="glass-card rounded-3xl p-6 border border-slate-200 bg-white space-y-2 shadow-sm">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block font-bold">Active Batches</span>
-                <div className="flex items-center justify-between">
-                  <span className="text-3xl font-black text-slate-900 font-mono">{dbStats.totalBatches || batches.length}</span>
-                  <Layers className="w-7 h-7 text-indigo-500" />
-                </div>
-                <span className="text-xs text-indigo-600 font-bold block">Course Batches</span>
               </div>
 
               <div className="glass-card rounded-3xl p-6 border border-slate-200 bg-white space-y-2 shadow-sm">
@@ -846,7 +985,7 @@ export default function AdminDashboard() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <div className="glass-card rounded-3xl p-6 border border-slate-200 bg-white space-y-3">
                 <h4 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
-                  <Zap className="w-4 h-4 text-orange-500" /> Quiz Attempts & Results
+                  <Zap className="w-4 h-4 text-orange-500" /> Quiz Attempts &amp; Results
                 </h4>
                 <div className="space-y-2 text-xs font-medium">
                   <div className="flex justify-between py-1 border-b border-slate-100">
@@ -866,7 +1005,7 @@ export default function AdminDashboard() {
 
               <div className="glass-card rounded-3xl p-6 border border-slate-200 bg-white space-y-3">
                 <h4 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
-                  <MessageSquare className="w-4 h-4 text-emerald-500" /> Student Reviews & Rating
+                  <MessageSquare className="w-4 h-4 text-emerald-500" /> Student Reviews &amp; Rating
                 </h4>
                 <div className="space-y-2 text-xs font-medium">
                   <div className="flex justify-between py-1 border-b border-slate-100">
@@ -882,12 +1021,16 @@ export default function AdminDashboard() {
 
               <div className="glass-card rounded-3xl p-6 border border-slate-200 bg-white space-y-3">
                 <h4 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
-                  <DollarSign className="w-4 h-4 text-sky-500" /> Student Enrollments
+                  <DollarSign className="w-4 h-4 text-sky-500" /> Enrollments &amp; Batches
                 </h4>
                 <div className="space-y-2 text-xs font-medium">
                   <div className="flex justify-between py-1 border-b border-slate-100">
                     <span>Total Registrations:</span>
                     <span className="font-mono font-bold text-slate-900">{dbStats.totalEnrollments || 0}</span>
+                  </div>
+                  <div className="flex justify-between py-1 border-b border-slate-100">
+                    <span>Active Batches:</span>
+                    <span className="font-mono font-bold text-indigo-600">{dbStats.totalBatches || batches.length}</span>
                   </div>
                   <div className="flex justify-between py-1 text-emerald-600 font-bold">
                     <span>Active Enrolled Students:</span>
@@ -896,6 +1039,200 @@ export default function AdminDashboard() {
                 </div>
               </div>
             </div>
+          </div>
+        )}
+
+        {/* TAB: RAZORPAY PAYMENTS MANAGEMENT */}
+        {activeTab === 'payments' && (
+          <div className="space-y-6 animate-in fade-in">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200 pb-4">
+              <div>
+                <h2 className="text-2xl font-black text-slate-900 flex items-center gap-2">
+                  <CreditCard className="w-6 h-6 text-orange-500" /> Razorpay Payments &amp; Transactions
+                </h2>
+                <p className="text-xs text-slate-500 font-medium pt-1">
+                  Monitor online course enrollment payments, Razorpay order IDs, payment IDs, and revenue in real time.
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="relative">
+                  <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={paymentSearch}
+                    onChange={(e) => setPaymentSearch(e.target.value)}
+                    placeholder="Search student, course, order/payment ID..."
+                    className="pl-9 pr-4 py-2 bg-white border border-slate-200 rounded-xl text-xs font-medium text-slate-900 outline-none focus:border-orange-500 w-64 shadow-sm"
+                  />
+                </div>
+
+                <div className="flex rounded-xl bg-slate-100 p-1 border border-slate-200">
+                  {['ALL', 'PAID', 'CREATED', 'FAILED'].map((st) => (
+                    <button
+                      key={st}
+                      type="button"
+                      onClick={() => setPaymentFilter(st)}
+                      className={`px-3 py-1 text-xs font-extrabold rounded-lg transition-all cursor-pointer ${
+                        paymentFilter === st
+                          ? st === 'PAID'
+                            ? 'bg-emerald-600 text-white shadow-sm'
+                            : st === 'FAILED'
+                            ? 'bg-rose-600 text-white shadow-sm'
+                            : st === 'CREATED'
+                            ? 'bg-amber-500 text-white shadow-sm'
+                            : 'bg-white text-slate-900 shadow-sm'
+                          : 'text-slate-500 hover:text-slate-800'
+                      }`}
+                    >
+                      {st}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Summary KPI Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+              <div className="glass-card rounded-2xl p-5 border border-slate-200 bg-white shadow-sm">
+                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Total Revenue (Paid)</span>
+                <div className="flex items-center justify-between mt-1">
+                  <span className="text-2xl font-black text-emerald-600 font-mono">
+                    {paymentsSummary.totalRevenueDisplay || '₹0'}
+                  </span>
+                  <IndianRupee className="w-6 h-6 text-emerald-500" />
+                </div>
+              </div>
+
+              <div className="glass-card rounded-2xl p-5 border border-slate-200 bg-white shadow-sm">
+                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Paid Orders</span>
+                <div className="flex items-center justify-between mt-1">
+                  <span className="text-2xl font-black text-slate-900 font-mono">{paymentsSummary.paidCount || 0}</span>
+                  <CheckCircle2 className="w-6 h-6 text-emerald-500" />
+                </div>
+              </div>
+
+              <div className="glass-card rounded-2xl p-5 border border-slate-200 bg-white shadow-sm">
+                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Initiated / Pending</span>
+                <div className="flex items-center justify-between mt-1">
+                  <span className="text-2xl font-black text-amber-600 font-mono">{paymentsSummary.createdCount || 0}</span>
+                  <Clock className="w-6 h-6 text-amber-500" />
+                </div>
+              </div>
+
+              <div className="glass-card rounded-2xl p-5 border border-slate-200 bg-white shadow-sm">
+                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Failed Payments</span>
+                <div className="flex items-center justify-between mt-1">
+                  <span className="text-2xl font-black text-rose-600 font-mono">{paymentsSummary.failedCount || 0}</span>
+                  <XCircle className="w-6 h-6 text-rose-500" />
+                </div>
+              </div>
+            </div>
+
+            {/* Payments Table */}
+            {filteredPayments.length === 0 ? (
+              <div className="glass-card rounded-3xl p-12 border border-slate-200 bg-white text-center space-y-2">
+                <CreditCard className="w-10 h-10 text-slate-300 mx-auto" />
+                <h3 className="text-base font-extrabold text-slate-800">No Payment Transactions Found</h3>
+                <p className="text-xs text-slate-500 font-medium">
+                  Course enrollment payments made via Razorpay will appear here automatically.
+                </p>
+              </div>
+            ) : (
+              <div className="glass-card rounded-3xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="bg-slate-50 border-b border-slate-200 text-[10px] font-extrabold text-slate-500 uppercase tracking-wider">
+                        <th className="py-3.5 px-4">Student</th>
+                        <th className="py-3.5 px-4">Course</th>
+                        <th className="py-3.5 px-4">Amount</th>
+                        <th className="py-3.5 px-4">Razorpay IDs</th>
+                        <th className="py-3.5 px-4">Status</th>
+                        <th className="py-3.5 px-4">Date</th>
+                        <th className="py-3.5 px-4 text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 text-xs">
+                      {filteredPayments.map((p) => (
+                        <tr key={p.id} className="hover:bg-slate-50/70 transition-colors">
+                          <td className="py-3.5 px-4">
+                            <div className="font-bold text-slate-900">{p.studentName}</div>
+                            <div className="text-[11px] font-mono text-slate-500">{p.studentEmail}</div>
+                            <div className="text-[10px] font-mono text-slate-400">{p.studentPhone}</div>
+                          </td>
+                          <td className="py-3.5 px-4">
+                            <div className="font-bold text-slate-800">{p.courseTitle}</div>
+                            {p.discountApplied && p.discountApplied !== 'None' && (
+                              <span className="inline-block mt-0.5 px-2 py-0.5 rounded-full bg-orange-50 text-orange-700 border border-orange-200 text-[10px] font-bold">
+                                {p.discountApplied}
+                              </span>
+                            )}
+                          </td>
+                          <td className="py-3.5 px-4">
+                            <div className="font-mono font-black text-slate-900">{p.amountDisplay}</div>
+                            <div className="flex flex-wrap items-center gap-1 mt-0.5">
+                              <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-bold">
+                                {p.paymentType || 'FULL'}
+                              </span>
+                              {p.remainingBalance > 0 && (
+                                <span className="text-[10px] font-mono font-bold text-amber-700">
+                                  Bal: {p.remainingBalanceDisplay}
+                                </span>
+                              )}
+                            </div>
+                          </td>
+                          <td className="py-3.5 px-4 font-mono text-[11px]">
+                            <div className="text-slate-700">Order: {p.orderId}</div>
+                            {p.paymentId && <div className="text-emerald-700 font-bold">Pay: {p.paymentId}</div>}
+                          </td>
+                          <td className="py-3.5 px-4">
+                            <span
+                              className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase border ${
+                                p.status === 'PAID'
+                                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                  : p.status === 'FAILED'
+                                  ? 'bg-rose-50 text-rose-700 border-rose-200'
+                                  : 'bg-amber-50 text-amber-700 border-amber-200'
+                              }`}
+                            >
+                              {p.status}
+                            </span>
+                          </td>
+                          <td className="py-3.5 px-4 text-[11px] font-mono text-slate-500">
+                            {p.paidAt
+                              ? new Date(p.paidAt).toLocaleString()
+                              : p.createdAt
+                              ? new Date(p.createdAt).toLocaleString()
+                              : 'N/A'}
+                          </td>
+                          <td className="py-3.5 px-4 text-right">
+                            <div className="inline-flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => setSelectedPayment(p)}
+                                className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors cursor-pointer"
+                                title="View payment details"
+                              >
+                                <Eye className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeletePayment(p.id)}
+                                className="p-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 transition-colors cursor-pointer"
+                                title="Delete payment record"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
           </div>
         )}
 
@@ -2224,6 +2561,95 @@ export default function AdminDashboard() {
         )}
 
       </section>
+        </div>
+      </div>
+
+      {/* PAYMENT DETAIL MODAL */}
+      {selectedPayment && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/70 backdrop-blur-md animate-in fade-in">
+          <div className="relative w-full max-w-lg bg-white border border-slate-200 rounded-3xl shadow-2xl p-6 sm:p-8 space-y-5">
+            <button
+              type="button"
+              onClick={() => setSelectedPayment(null)}
+              className="absolute top-5 right-5 text-slate-400 hover:text-slate-800 p-1.5 rounded-xl hover:bg-slate-100 transition-colors cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            <div className="border-b border-slate-100 pb-3 space-y-1">
+              <span className="px-3 py-0.5 rounded-full bg-orange-100 text-orange-700 text-[10px] font-extrabold uppercase tracking-wider border border-orange-200">
+                Razorpay Transaction Details
+              </span>
+              <h3 className="text-xl font-black text-slate-900 pt-1">{selectedPayment.courseTitle}</h3>
+              <p className="text-xs text-slate-500 font-mono">{selectedPayment.amountDisplay} • {selectedPayment.status}</p>
+            </div>
+
+            <div className="space-y-2.5 text-xs">
+              <div className="flex justify-between py-1.5 border-b border-slate-100">
+                <span className="text-slate-500 font-semibold">Student Name</span>
+                <span className="font-bold text-slate-900">{selectedPayment.studentName}</span>
+              </div>
+              <div className="flex justify-between py-1.5 border-b border-slate-100">
+                <span className="text-slate-500 font-semibold">Email</span>
+                <span className="font-mono font-bold text-slate-800">{selectedPayment.studentEmail}</span>
+              </div>
+              <div className="flex justify-between py-1.5 border-b border-slate-100">
+                <span className="text-slate-500 font-semibold">Phone</span>
+                <span className="font-mono font-bold text-slate-800">{selectedPayment.studentPhone}</span>
+              </div>
+              <div className="flex justify-between py-1.5 border-b border-slate-100">
+                <span className="text-slate-500 font-semibold">Order ID</span>
+                <span className="font-mono font-bold text-slate-800">{selectedPayment.orderId}</span>
+              </div>
+              <div className="flex justify-between py-1.5 border-b border-slate-100">
+                <span className="text-slate-500 font-semibold">Payment ID</span>
+                <span className="font-mono font-bold text-emerald-700">{selectedPayment.paymentId || 'Pending / N/A'}</span>
+              </div>
+              <div className="flex justify-between py-1.5 border-b border-slate-100">
+                <span className="text-slate-500 font-semibold">Payment Type</span>
+                <span className="font-bold text-slate-900">{selectedPayment.paymentType || 'FULL'}</span>
+              </div>
+              <div className="flex justify-between py-1.5 border-b border-slate-100">
+                <span className="text-slate-500 font-semibold">Total Fee / Remaining Bal</span>
+                <span className="font-mono font-bold text-slate-800">
+                  {selectedPayment.totalCourseFeeDisplay || selectedPayment.amountDisplay} / {selectedPayment.remainingBalanceDisplay || '₹0'}
+                </span>
+              </div>
+              <div className="flex justify-between py-1.5 border-b border-slate-100">
+                <span className="text-slate-500 font-semibold">Discount Applied</span>
+                <span className="font-bold text-orange-600">{selectedPayment.discountApplied || 'None'}</span>
+              </div>
+              <div className="flex justify-between py-1.5">
+                <span className="text-slate-500 font-semibold">Timestamp</span>
+                <span className="font-mono text-slate-600">
+                  {selectedPayment.paidAt
+                    ? new Date(selectedPayment.paidAt).toLocaleString()
+                    : selectedPayment.createdAt
+                    ? new Date(selectedPayment.createdAt).toLocaleString()
+                    : 'N/A'}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => handleDeletePayment(selectedPayment.id)}
+                className="px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold cursor-pointer"
+              >
+                Delete Record
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedPayment(null)}
+                className="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* COURSE EDIT/ADD MODAL */}
       {showCourseModal && (

@@ -33,6 +33,13 @@ const dbConfig = {
   connectTimeout: 15000
 };
 
+async function ensureColumn(conn, tableName, colName, colDef) {
+  const [cols] = await conn.query(`SHOW COLUMNS FROM \`${tableName}\` LIKE ?`, [colName]);
+  if (!Array.isArray(cols) || cols.length === 0) {
+    await conn.query(`ALTER TABLE \`${tableName}\` ADD COLUMN \`${colName}\` ${colDef}`);
+  }
+}
+
 async function initDB() {
   if (!dbConfig.host || !dbConfig.user || !dbConfig.database) {
     throw new Error('Missing DB_HOST, DB_USER, or DB_NAME environment variables.');
@@ -54,10 +61,40 @@ async function initDB() {
   await conn.query(`USE \`${safeDbName}\``);
   console.log(`Successfully connected to MySQL database "${safeDbName}"!`);
 
-  // 1. USERS TABLE
-  console.log('Creating users table...');
+  const tablesToMigrate = [
+    'users',
+    'courses',
+    'certificates',
+    'testimonials',
+    'enrollments',
+    'workshop_registrations',
+    'contact_inquiries',
+    'user_assessments',
+    'quiz_questions',
+    'batches',
+    'batch_students',
+    'password_resets',
+    'college_training_requests',
+    'corporate_training_requests',
+    'career_applications',
+    'payments'
+  ];
+
+  // Rename legacy unprefixed tables to noolbytes_* if they exist and target does not
+  const [existingTablesRows] = await conn.query('SHOW TABLES');
+  const existingTables = new Set(existingTablesRows.map((row) => Object.values(row)[0]));
+  for (const baseName of tablesToMigrate) {
+    const prefixedName = `noolbytes_${baseName}`;
+    if (existingTables.has(baseName) && !existingTables.has(prefixedName)) {
+      console.log(`Renaming legacy table "${baseName}" -> "${prefixedName}"...`);
+      await conn.query(`RENAME TABLE \`${baseName}\` TO \`${prefixedName}\``);
+    }
+  }
+
+  // 1. NOOLBYTES_USERS TABLE
+  console.log('Creating noolbytes_users table...');
   await conn.query(`
-    CREATE TABLE IF NOT EXISTS users (
+    CREATE TABLE IF NOT EXISTS noolbytes_users (
       id VARCHAR(64) PRIMARY KEY,
       name VARCHAR(255) NOT NULL,
       email VARCHAR(191) UNIQUE NOT NULL,
@@ -70,10 +107,10 @@ async function initDB() {
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
   `);
 
-  // 2. COURSES TABLE
-  console.log('Creating courses table...');
+  // 2. NOOLBYTES_COURSES TABLE
+  console.log('Creating noolbytes_courses table...');
   await conn.query(`
-    CREATE TABLE IF NOT EXISTS courses (
+    CREATE TABLE IF NOT EXISTS noolbytes_courses (
       id VARCHAR(64) PRIMARY KEY,
       title VARCHAR(255) NOT NULL,
       slug VARCHAR(191) UNIQUE NOT NULL,
@@ -97,10 +134,10 @@ async function initDB() {
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
   `);
 
-  // 3. CERTIFICATES TABLE
-  console.log('Creating certificates table...');
+  // 3. NOOLBYTES_CERTIFICATES TABLE
+  console.log('Creating noolbytes_certificates table...');
   await conn.query(`
-    CREATE TABLE IF NOT EXISTS certificates (
+    CREATE TABLE IF NOT EXISTS noolbytes_certificates (
       id VARCHAR(64) PRIMARY KEY,
       student_name VARCHAR(255) NOT NULL,
       student_email VARCHAR(191),
@@ -115,10 +152,10 @@ async function initDB() {
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
   `);
 
-  // 4. TESTIMONIALS TABLE
-  console.log('Creating testimonials table...');
+  // 4. NOOLBYTES_TESTIMONIALS TABLE
+  console.log('Creating noolbytes_testimonials table...');
   await conn.query(`
-    CREATE TABLE IF NOT EXISTS testimonials (
+    CREATE TABLE IF NOT EXISTS noolbytes_testimonials (
       id BIGINT AUTO_INCREMENT PRIMARY KEY,
       name VARCHAR(255) NOT NULL,
       role VARCHAR(255),
@@ -133,10 +170,10 @@ async function initDB() {
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
   `);
 
-  // 5. ENROLLMENTS TABLE
-  console.log('Creating enrollments table...');
+  // 5. NOOLBYTES_ENROLLMENTS TABLE
+  console.log('Creating noolbytes_enrollments table...');
   await conn.query(`
-    CREATE TABLE IF NOT EXISTS enrollments (
+    CREATE TABLE IF NOT EXISTS noolbytes_enrollments (
       id BIGINT AUTO_INCREMENT PRIMARY KEY,
       student_name VARCHAR(255) NOT NULL,
       student_email VARCHAR(191) NOT NULL,
@@ -146,15 +183,25 @@ async function initDB() {
       batch_id VARCHAR(64) DEFAULT '2026-B1',
       discount_applied VARCHAR(64),
       final_price VARCHAR(64),
+      total_fee INT DEFAULT 0,
+      paid_amount INT DEFAULT 0,
+      balance_amount INT DEFAULT 0,
+      payment_status ENUM('PAID', 'PARTIAL', 'PENDING') DEFAULT 'PAID',
+      installment_count INT DEFAULT 1,
       status VARCHAR(64) DEFAULT 'ENROLLED',
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
   `);
+  await ensureColumn(conn, 'noolbytes_enrollments', 'total_fee', 'INT DEFAULT 0');
+  await ensureColumn(conn, 'noolbytes_enrollments', 'paid_amount', 'INT DEFAULT 0');
+  await ensureColumn(conn, 'noolbytes_enrollments', 'balance_amount', 'INT DEFAULT 0');
+  await ensureColumn(conn, 'noolbytes_enrollments', 'payment_status', "ENUM('PAID', 'PARTIAL', 'PENDING') DEFAULT 'PAID'");
+  await ensureColumn(conn, 'noolbytes_enrollments', 'installment_count', 'INT DEFAULT 1');
 
-  // 6. WORKSHOP_REGISTRATIONS TABLE
-  console.log('Creating workshop_registrations table...');
+  // 6. NOOLBYTES_WORKSHOP_REGISTRATIONS TABLE
+  console.log('Creating noolbytes_workshop_registrations table...');
   await conn.query(`
-    CREATE TABLE IF NOT EXISTS workshop_registrations (
+    CREATE TABLE IF NOT EXISTS noolbytes_workshop_registrations (
       id BIGINT AUTO_INCREMENT PRIMARY KEY,
       event_id VARCHAR(64) NOT NULL,
       event_title VARCHAR(255) NOT NULL,
@@ -166,10 +213,10 @@ async function initDB() {
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
   `);
 
-  // 7. CONTACT_INQUIRIES TABLE
-  console.log('Creating contact_inquiries table...');
+  // 7. NOOLBYTES_CONTACT_INQUIRIES TABLE
+  console.log('Creating noolbytes_contact_inquiries table...');
   await conn.query(`
-    CREATE TABLE IF NOT EXISTS contact_inquiries (
+    CREATE TABLE IF NOT EXISTS noolbytes_contact_inquiries (
       id BIGINT AUTO_INCREMENT PRIMARY KEY,
       name VARCHAR(255) NOT NULL,
       email VARCHAR(191) NOT NULL,
@@ -181,10 +228,10 @@ async function initDB() {
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
   `);
 
-  // 8. USER_ASSESSMENTS TABLE
-  console.log('Creating user_assessments table...');
+  // 8. NOOLBYTES_USER_ASSESSMENTS TABLE
+  console.log('Creating noolbytes_user_assessments table...');
   await conn.query(`
-    CREATE TABLE IF NOT EXISTS user_assessments (
+    CREATE TABLE IF NOT EXISTS noolbytes_user_assessments (
       id BIGINT AUTO_INCREMENT PRIMARY KEY,
       user_email VARCHAR(191) NOT NULL,
       track VARCHAR(255) NOT NULL,
@@ -198,10 +245,10 @@ async function initDB() {
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
   `);
 
-  // 9. QUIZ_QUESTIONS TABLE
-  console.log('Creating quiz_questions table...');
+  // 9. NOOLBYTES_QUIZ_QUESTIONS TABLE
+  console.log('Creating noolbytes_quiz_questions table...');
   await conn.query(`
-    CREATE TABLE IF NOT EXISTS quiz_questions (
+    CREATE TABLE IF NOT EXISTS noolbytes_quiz_questions (
       id BIGINT AUTO_INCREMENT PRIMARY KEY,
       course_id VARCHAR(64) NOT NULL,
       question TEXT NOT NULL,
@@ -214,10 +261,10 @@ async function initDB() {
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
   `);
 
-  // 10. BATCHES TABLE
-  console.log('Creating batches table...');
+  // 10. NOOLBYTES_BATCHES TABLE
+  console.log('Creating noolbytes_batches table...');
   await conn.query(`
-    CREATE TABLE IF NOT EXISTS batches (
+    CREATE TABLE IF NOT EXISTS noolbytes_batches (
       id VARCHAR(64) PRIMARY KEY,
       name VARCHAR(255) NOT NULL,
       course_id VARCHAR(64) NOT NULL,
@@ -230,17 +277,13 @@ async function initDB() {
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
   `);
-  try {
-    await conn.query(`ALTER TABLE batches ADD COLUMN gmeet_link VARCHAR(255) NULL`);
-  } catch (e) {}
-  try {
-    await conn.query(`ALTER TABLE batches ADD COLUMN gmeet_expires_at VARCHAR(64) NULL`);
-  } catch (e) {}
+  await ensureColumn(conn, 'noolbytes_batches', 'gmeet_link', 'VARCHAR(255) NULL');
+  await ensureColumn(conn, 'noolbytes_batches', 'gmeet_expires_at', 'VARCHAR(64) NULL');
 
-  // 11. BATCH_STUDENTS TABLE
-  console.log('Creating batch_students table...');
+  // 11. NOOLBYTES_BATCH_STUDENTS TABLE
+  console.log('Creating noolbytes_batch_students table...');
   await conn.query(`
-    CREATE TABLE IF NOT EXISTS batch_students (
+    CREATE TABLE IF NOT EXISTS noolbytes_batch_students (
       id BIGINT AUTO_INCREMENT PRIMARY KEY,
       batch_id VARCHAR(64) NOT NULL,
       student_email VARCHAR(191) NOT NULL,
@@ -249,10 +292,10 @@ async function initDB() {
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
   `);
 
-  // 12. PASSWORD_RESETS TABLE
-  console.log('Creating password_resets table...');
+  // 12. NOOLBYTES_PASSWORD_RESETS TABLE
+  console.log('Creating noolbytes_password_resets table...');
   await conn.query(`
-    CREATE TABLE IF NOT EXISTS password_resets (
+    CREATE TABLE IF NOT EXISTS noolbytes_password_resets (
       id BIGINT AUTO_INCREMENT PRIMARY KEY,
       user_id VARCHAR(64) NOT NULL,
       email VARCHAR(191) NOT NULL,
@@ -263,10 +306,10 @@ async function initDB() {
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
   `);
 
-  // 13. COLLEGE_TRAINING_REQUESTS TABLE
-  console.log('Creating college_training_requests table...');
+  // 13. NOOLBYTES_COLLEGE_TRAINING_REQUESTS TABLE
+  console.log('Creating noolbytes_college_training_requests table...');
   await conn.query(`
-    CREATE TABLE IF NOT EXISTS college_training_requests (
+    CREATE TABLE IF NOT EXISTS noolbytes_college_training_requests (
       id BIGINT AUTO_INCREMENT PRIMARY KEY,
       name VARCHAR(255) NOT NULL,
       email VARCHAR(191) NOT NULL,
@@ -281,10 +324,10 @@ async function initDB() {
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
   `);
 
-  // 14. CORPORATE_TRAINING_REQUESTS TABLE
-  console.log('Creating corporate_training_requests table...');
+  // 14. NOOLBYTES_CORPORATE_TRAINING_REQUESTS TABLE
+  console.log('Creating noolbytes_corporate_training_requests table...');
   await conn.query(`
-    CREATE TABLE IF NOT EXISTS corporate_training_requests (
+    CREATE TABLE IF NOT EXISTS noolbytes_corporate_training_requests (
       id BIGINT AUTO_INCREMENT PRIMARY KEY,
       name VARCHAR(255) NOT NULL,
       email VARCHAR(191) NOT NULL,
@@ -299,10 +342,10 @@ async function initDB() {
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
   `);
 
-  // 15. CAREER_APPLICATIONS TABLE
-  console.log('Creating career_applications table...');
+  // 15. NOOLBYTES_CAREER_APPLICATIONS TABLE
+  console.log('Creating noolbytes_career_applications table...');
   await conn.query(`
-    CREATE TABLE IF NOT EXISTS career_applications (
+    CREATE TABLE IF NOT EXISTS noolbytes_career_applications (
       id BIGINT AUTO_INCREMENT PRIMARY KEY,
       name VARCHAR(255) NOT NULL,
       email VARCHAR(191) NOT NULL,
@@ -317,12 +360,45 @@ async function initDB() {
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
   `);
 
+  // 16. NOOLBYTES_PAYMENTS TABLE
+  console.log('Creating noolbytes_payments table...');
+  await conn.query(`
+    CREATE TABLE IF NOT EXISTS noolbytes_payments (
+      id BIGINT AUTO_INCREMENT PRIMARY KEY,
+      order_id VARCHAR(128) NOT NULL,
+      payment_id VARCHAR(128) NULL,
+      signature VARCHAR(255) NULL,
+      student_name VARCHAR(255) NOT NULL,
+      student_email VARCHAR(191) NOT NULL,
+      student_phone VARCHAR(64),
+      course_id VARCHAR(64) NOT NULL,
+      course_title VARCHAR(255) NOT NULL,
+      batch_id VARCHAR(64) DEFAULT '2026-B1',
+      amount INT NOT NULL,
+      amount_display VARCHAR(64),
+      total_course_fee INT DEFAULT 0,
+      remaining_balance INT DEFAULT 0,
+      payment_type ENUM('FULL', 'PARTIAL', 'INSTALLMENT') DEFAULT 'FULL',
+      currency VARCHAR(16) DEFAULT 'INR',
+      discount_applied VARCHAR(64) DEFAULT 'None',
+      status ENUM('CREATED', 'PAID', 'FAILED') DEFAULT 'CREATED',
+      payment_method VARCHAR(64) DEFAULT 'razorpay',
+      receipt VARCHAR(128),
+      notes TEXT,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      paid_at DATETIME NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+  `);
+  await ensureColumn(conn, 'noolbytes_payments', 'total_course_fee', 'INT DEFAULT 0');
+  await ensureColumn(conn, 'noolbytes_payments', 'remaining_balance', 'INT DEFAULT 0');
+  await ensureColumn(conn, 'noolbytes_payments', 'payment_type', "ENUM('FULL', 'PARTIAL', 'INSTALLMENT') DEFAULT 'FULL'");
+
   // SEED DEFAULT USERS IF EMPTY
-  const [userRows] = await conn.query('SELECT COUNT(*) as count FROM users');
+  const [userRows] = await conn.query('SELECT COUNT(*) as count FROM noolbytes_users');
   if (userRows[0].count === 0) {
     console.log('Seeding default users into MySQL...');
     await conn.query(`
-      INSERT INTO users (id, name, email, password, role, joined_date) VALUES
+      INSERT INTO noolbytes_users (id, name, email, password, role, joined_date) VALUES
       ('admin_01', 'NOOLBYTES Admin', 'admin@noolbytes.com', 'admin123', 'admin', 'January 2026'),
       ('std_01', 'Priya Sundaram', 'priya@example.com', 'student123', 'student', 'January 2026'),
       ('std_02', 'Arun Kumar', 'arun@example.com', 'student123', 'student', 'February 2026'),
@@ -332,11 +408,11 @@ async function initDB() {
   }
 
   // SEED BATCHES IF EMPTY
-  const [batchRows] = await conn.query('SELECT COUNT(*) as count FROM batches');
+  const [batchRows] = await conn.query('SELECT COUNT(*) as count FROM noolbytes_batches');
   if (batchRows[0].count === 0) {
     console.log('Seeding default batches into MySQL...');
     await conn.query(`
-      INSERT INTO batches (id, name, course_id, course_title, start_date, end_date, status) VALUES
+      INSERT INTO noolbytes_batches (id, name, course_id, course_title, start_date, end_date, status) VALUES
       ('2026-B1', 'Spring 2026 Python Batch', 'python-programming', 'Python Programming', 'Jan 15, 2026', 'Mar 15, 2026', 'ACTIVE'),
       ('2026-B2', 'Spring 2026 Full Stack Batch', 'full-stack-development', 'Full Stack Web Development', 'Feb 01, 2026', 'May 30, 2026', 'ACTIVE');
     `);

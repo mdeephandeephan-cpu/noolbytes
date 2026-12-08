@@ -30,7 +30,7 @@ export async function POST(request) {
 
     // Verify token validity in MySQL (stored as UTC timestamp)
     const rows = await query(
-      `SELECT * FROM password_resets WHERE token_hash = ? AND used = 'UNUSED' AND expires_at > UTC_TIMESTAMP() LIMIT 1`,
+      `SELECT * FROM noolbytes_password_resets WHERE token_hash = ? AND used = 'UNUSED' AND expires_at > UTC_TIMESTAMP() LIMIT 1`,
       [tokenHash]
     );
 
@@ -46,12 +46,12 @@ export async function POST(request) {
     const cleanEmail = resetRecord.email.toLowerCase();
     const hashedPassword = hashPassword(newPassword.trim());
 
-    // Update user password in MySQL users table
-    await query('UPDATE users SET password = ? WHERE LOWER(email) = ?', [hashedPassword, cleanEmail]);
+    // Update user password in MySQL noolbytes_users table
+    await query('UPDATE noolbytes_users SET password = ? WHERE LOWER(email) = ?', [hashedPassword, cleanEmail]);
     console.log(`[RESET] Password updated successfully in database for email: ${cleanEmail}`);
 
     // Invalidate reset token (mark as USED)
-    await query(`UPDATE password_resets SET used = 'USED' WHERE id = ?`, [resetRecord.id]);
+    await query(`UPDATE noolbytes_password_resets SET used = 'USED' WHERE id = ?`, [resetRecord.id]);
     console.log(`[RESET] Reset token ID ${resetRecord.id} marked as USED and invalidated.`);
 
     return NextResponse.json({

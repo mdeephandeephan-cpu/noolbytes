@@ -23,10 +23,17 @@ import {
   Share2,
   Sparkles,
   Search,
-  ArrowRight
+  ArrowRight,
+  CreditCard,
+  Wallet,
+  X,
+  Loader2,
+  AlertCircle,
+  Lock
 } from 'lucide-react';
 
 import { useToast } from '../../../context/ToastContext';
+import { loadRazorpayScript } from '../../../lib/razorpayClient';
 
 export default function StudentDashboard() {
   const { user, mounted, logout } = useAuth();
@@ -34,6 +41,39 @@ export default function StudentDashboard() {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState('courses');
   const [studentBatches, setStudentBatches] = useState([]);
+  const [studentEnrollments, setStudentEnrollments] = useState([]);
+  const [studentPayments, setStudentPayments] = useState([]);
+  const [loadingEnrollments, setLoadingEnrollments] = useState(false);
+
+  // Installment / Balance Payment Modal State
+  const [balanceModalCourse, setBalanceModalCourse] = useState(null);
+  const [balancePayOption, setBalancePayOption] = useState('FULL_BALANCE'); // 'FULL_BALANCE' | 'PARTIAL'
+  const [balanceCustomAmount, setBalanceCustomAmount] = useState('');
+  const [payingBalance, setPayingBalance] = useState(false);
+  const [verifyingBalance, setVerifyingBalance] = useState(false);
+  const [balanceError, setBalanceError] = useState('');
+
+  const loadStudentPortalData = React.useCallback(async (email) => {
+    if (!email) return;
+    setLoadingEnrollments(true);
+    try {
+      const [batchData, enrollData] = await Promise.all([
+        api.getStudentBatches(email),
+        api.getStudentEnrollments(email)
+      ]);
+      if (Array.isArray(batchData)) setStudentBatches(batchData);
+      if (enrollData && Array.isArray(enrollData.enrollments)) {
+        setStudentEnrollments(enrollData.enrollments);
+      }
+      if (enrollData && Array.isArray(enrollData.payments)) {
+        setStudentPayments(enrollData.payments);
+      }
+    } catch (err) {
+      console.warn('Failed to load student portal data:', err);
+    } finally {
+      setLoadingEnrollments(false);
+    }
+  }, []);
 
   React.useEffect(() => {
     if (!mounted) return;
@@ -47,13 +87,9 @@ export default function StudentDashboard() {
 
   React.useEffect(() => {
     if (user?.email) {
-      api.getStudentBatches(user.email)
-        .then(data => {
-          if (Array.isArray(data)) setStudentBatches(data);
-        })
-        .catch(err => console.warn('Failed to load student batches:', err));
+      loadStudentPortalData(user.email);
     }
-  }, [user?.email]);
+  }, [user?.email, loadStudentPortalData]);
 
   if (!mounted || !user) {
     return (
@@ -67,11 +103,134 @@ export default function StudentDashboard() {
   }
 
   // Real User Data from MySQL Database / Session (Strictly no fake mock courses)
-  const enrolledCourses = Array.isArray(user?.enrolledCourses) ? user.enrolledCourses : [];
+  const sessionCourses = Array.isArray(user?.enrolledCourses) ? user.enrolledCourses : [];
+  const enrolledCourses = studentEnrollments.length > 0 ? studentEnrollments : sessionCourses;
+  const coursesWithBalance = enrolledCourses.filter((c) => Number(c.balanceAmount) > 0);
+  const totalBalanceDue = coursesWithBalance.reduce((acc, c) => acc + (Number(c.balanceAmount) || 0), 0);
   const certificates = Array.isArray(user?.certificates) ? user.certificates : [];
   const testResults = Array.isArray(user?.assessments) ? user.assessments : [];
   const workshops = Array.isArray(user?.workshops) ? user.workshops : [];
   const activeLiveBatch = studentBatches.find(b => b.gmeetLink && !b.isExpired);
+
+  const openBalanceModal = (courseObj) => {
+    const bal = Number(courseObj?.balanceAmount) || 0;
+    const minInstallment = Math.min(500, bal);
+    setBalanceModalCourse(courseObj);
+    setBalancePayOption('FULL_BALANCE');
+    setBalanceCustomAmount(String(Math.max(minInstallment, Math.round(bal / 2))));
+    setBalanceError('');
+    setPayingBalance(false);
+    setVerifyingBalance(false);
+  };
+
+  const handlePayBalanceSubmit = async (e) => {
+    e.preventDefault();
+    if (!balanceModalCourse || !user?.email) return;
+    setBalanceError('');
+
+    const remainingBal = Number(balanceModalCourse.balanceAmount) || 0;
+    const minInstallment = Math.min(500, remainingBal);
+    const parsedCustom = Math.round(Number(balanceCustomAmount) || 0);
+    const amountToPay = balancePayOption === 'PARTIAL' ? parsedCustom : remainingBal;
+
+    if (!Number.isFinite(amountToPay) || amountToPay < minInstallment || amountToPay > remainingBal) {
+      setBalanceError(
+        `Please enter an amount between ₹${minInstallment.toLocaleString('en-IN')} and ₹${remainingBal.toLocaleString('en-IN')}.`
+      );
+      return;
+    }
+
+    setPayingBalance(true);
+    try {
+      const sdkLoaded = await loadRazorpayScript();
+      if (!sdkLoaded || typeof window === 'undefined' || !window.Razorpay) {
+        setBalanceError('Unable to load Razorpay payment checkout. Please try again.');
+        setPayingBalance(false);
+        return;
+      }
+
+      const orderRes = await api.createPaymentOrder({
+        studentName: user.name || 'Student',
+        studentEmail: user.email,
+        studentPhone: user.phone || '',
+        courseId: balanceModalCourse.id,
+        courseTitle: balanceModalCourse.title,
+        paymentPurpose: 'installment',
+        paymentOption: balancePayOption === 'PARTIAL' ? 'PARTIAL' : 'FULL_BALANCE',
+        customAmount: amountToPay
+      });
+
+      if (!orderRes || !orderRes.success) {
+        setBalanceError(orderRes?.message || 'Unable to start Razorpay payment.');
+        setPayingBalance(false);
+        return;
+      }
+
+      const rzp = new window.Razorpay({
+        key: orderRes.keyId,
+        amount: orderRes.amount,
+        currency: orderRes.currency || 'INR',
+        name: 'NOOLBYTES',
+        description: `${balanceModalCourse.title} — Balance Installment`,
+        order_id: orderRes.orderId,
+        prefill: {
+          name: user.name || '',
+          email: user.email || '',
+          contact: user.phone || ''
+        },
+        theme: { color: '#EA580C' },
+        modal: {
+          ondismiss: () => {
+            setPayingBalance(false);
+            showToast('Installment payment cancelled.', 'info');
+          }
+        },
+        handler: async (rzpResponse) => {
+          setVerifyingBalance(true);
+          try {
+            const verifyRes = await api.verifyPayment({
+              razorpay_order_id: rzpResponse.razorpay_order_id,
+              razorpay_payment_id: rzpResponse.razorpay_payment_id,
+              razorpay_signature: rzpResponse.razorpay_signature,
+              studentName: user.name || 'Student',
+              studentEmail: user.email,
+              courseId: balanceModalCourse.id,
+              courseTitle: balanceModalCourse.title
+            });
+
+            if (!verifyRes || !verifyRes.success) {
+              setBalanceError(verifyRes?.message || 'Payment verification failed.');
+              showToast('Payment verification failed.', 'error');
+              setVerifyingBalance(false);
+              setPayingBalance(false);
+              return;
+            }
+
+            showToast(verifyRes.message || 'Balance payment verified!', 'success');
+            setBalanceModalCourse(null);
+            await loadStudentPortalData(user.email);
+          } catch (err) {
+            setBalanceError('Error verifying payment. Please contact support.');
+            showToast('Payment verification error.', 'error');
+          } finally {
+            setVerifyingBalance(false);
+            setPayingBalance(false);
+          }
+        }
+      });
+
+      rzp.on('payment.failed', (failureResp) => {
+        const desc = failureResp?.error?.description || 'Payment failed or was declined.';
+        setBalanceError(desc);
+        showToast(desc, 'error');
+        setPayingBalance(false);
+      });
+      rzp.open();
+    } catch (err) {
+      setBalanceError('Unable to initiate balance payment. Please try again.');
+      setPayingBalance(false);
+    }
+  };
 
   const handleLogout = () => {
     logout();
@@ -159,6 +318,7 @@ export default function StudentDashboard() {
         <div className="glass-card rounded-2xl p-2 border border-slate-200 bg-white shadow-sm flex flex-wrap items-center gap-1">
           {[
             { id: 'courses', label: 'My Enrolled Courses', icon: BookOpen },
+            { id: 'payments', label: 'Payments & Balance', icon: CreditCard, badge: coursesWithBalance.length },
             { id: 'certificates', label: 'My Credentials', icon: Award },
             { id: 'assessments', label: 'Test & Scholarships', icon: Zap },
             { id: 'workshops', label: `Live Classes & Events${activeLiveBatch ? ' 🟢' : ''}`, icon: Video },
@@ -170,7 +330,7 @@ export default function StudentDashboard() {
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 ${
+                className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
                   isActive
                     ? 'bg-orange-500 text-white shadow-md shadow-orange-500/20'
                     : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
@@ -178,6 +338,13 @@ export default function StudentDashboard() {
               >
                 <Icon className="w-4 h-4" />
                 <span>{tab.label}</span>
+                {tab.badge > 0 && (
+                  <span className={`px-1.5 py-0.5 text-[10px] font-black rounded-full font-mono ${
+                    isActive ? 'bg-white text-orange-600' : 'bg-orange-500 text-white'
+                  }`}>
+                    {tab.badge}
+                  </span>
+                )}
               </button>
             );
           })}
@@ -224,21 +391,184 @@ export default function StudentDashboard() {
                 </Link>
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {enrolledCourses.map((c) => (
-                  <div key={c.id} className="glass-card rounded-3xl p-6 sm:p-7 border border-slate-200 bg-white shadow-sm hover:shadow-md transition-all flex items-center gap-4">
-                    <div className="w-12 h-12 rounded-2xl bg-orange-50 border border-orange-200 flex items-center justify-center text-orange-600 shrink-0">
-                      <BookOpen className="w-6 h-6" />
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                {enrolledCourses.map((c) => {
+                  const totalFee = Number(c.totalFee) || 0;
+                  const paidAmt = Number(c.paidAmount) || 0;
+                  const balAmt = Number(c.balanceAmount) || 0;
+                  const hasBalance = balAmt > 0;
+                  const progressPct = totalFee > 0 ? Math.min(100, Math.round((paidAmt / totalFee) * 100)) : 100;
+
+                  return (
+                    <div key={c.id || c.title} className="glass-card rounded-3xl p-6 border border-slate-200 bg-white shadow-sm hover:shadow-md transition-all space-y-4">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex items-center gap-3.5">
+                          <div className="w-12 h-12 rounded-2xl bg-orange-50 border border-orange-200 flex items-center justify-center text-orange-600 shrink-0">
+                            <BookOpen className="w-6 h-6" />
+                          </div>
+                          <div className="space-y-1">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="text-[10px] font-black uppercase tracking-wider text-sky-700 bg-sky-50 px-2.5 py-0.5 rounded-full border border-sky-200 font-mono">
+                                100% Live Online
+                              </span>
+                              <span
+                                className={`text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full border font-mono ${
+                                  hasBalance
+                                    ? 'bg-amber-50 text-amber-800 border-amber-200'
+                                    : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                }`}
+                              >
+                                {hasBalance ? `Balance Due: ₹${balAmt.toLocaleString('en-IN')}` : 'Paid in Full'}
+                              </span>
+                            </div>
+                            <h3 className="text-lg sm:text-xl font-black text-slate-900">{c.title}</h3>
+                          </div>
+                        </div>
+                      </div>
+
+                      {totalFee > 0 && (
+                        <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2 text-xs">
+                          <div className="flex items-center justify-between">
+                            <span className="text-slate-500 font-semibold">
+                              Paid: <strong className="text-emerald-600 font-mono">₹{paidAmt.toLocaleString('en-IN')}</strong> /{' '}
+                              <span className="font-mono text-slate-700">₹{totalFee.toLocaleString('en-IN')}</span>
+                            </span>
+                            <span className="font-mono font-bold text-slate-600">{progressPct}%</span>
+                          </div>
+                          <div className="w-full h-2 rounded-full bg-slate-200 overflow-hidden">
+                            <div
+                              className={`h-full rounded-full transition-all ${hasBalance ? 'bg-orange-500' : 'bg-emerald-500'}`}
+                              style={{ width: `${progressPct}%` }}
+                            />
+                          </div>
+                        </div>
+                      )}
+
+                      {hasBalance && (
+                        <button
+                          type="button"
+                          onClick={() => openBalanceModal(c)}
+                          className="w-full py-2.5 px-4 rounded-2xl bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-600 hover:to-amber-700 text-white font-extrabold text-xs shadow-md shadow-orange-500/20 transition-all flex items-center justify-center gap-2 cursor-pointer"
+                        >
+                          <CreditCard className="w-4 h-4" />
+                          <span>Pay Remaining Balance (₹{balAmt.toLocaleString('en-IN')}) or Installment</span>
+                        </button>
+                      )}
                     </div>
-                    <div className="space-y-1">
-                      <span className="text-[10px] font-black uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200 inline-block font-mono">
-                        Enrolled Course
-                      </span>
-                      <h3 className="text-xl sm:text-2xl font-black text-slate-900">{c.title}</h3>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* TAB: PAYMENTS & INSTALLMENT BALANCE */}
+        {activeTab === 'payments' && (
+          <div className="space-y-6 animate-in fade-in">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-4">
+              <div>
+                <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2">
+                  <CreditCard className="w-5 h-5 text-orange-500" /> Fee Payments &amp; Installment Balance
+                </h2>
+                <p className="text-xs text-slate-500 font-medium">
+                  View your course fee status, pay remaining balances in full or installments via Razorpay, and check payment receipts.
+                </p>
+              </div>
+              {totalBalanceDue > 0 && (
+                <div className="px-4 py-2 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-extrabold">
+                  Total Balance Due: <span className="font-mono text-orange-600">₹{totalBalanceDue.toLocaleString('en-IN')}</span>
+                </div>
+              )}
+            </div>
+
+            {loadingEnrollments ? (
+              <div className="py-12 text-center text-xs text-slate-500 font-bold">Loading payment details...</div>
+            ) : (
+              <>
+                {coursesWithBalance.length > 0 && (
+                  <div className="space-y-3">
+                    <h3 className="text-sm font-extrabold text-slate-800 uppercase tracking-wider">Pending Course Balances</h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {coursesWithBalance.map((c) => (
+                        <div key={c.id || c.title} className="glass-card rounded-2xl p-5 border-2 border-orange-200 bg-white space-y-3 shadow-sm">
+                          <div className="flex items-start justify-between gap-2">
+                            <div>
+                              <h4 className="text-base font-black text-slate-900">{c.title}</h4>
+                              <p className="text-xs text-slate-500 font-medium">
+                                Total Fee: <span className="font-mono font-bold text-slate-800">{c.totalFeeDisplay}</span> • Paid:{' '}
+                                <span className="font-mono font-bold text-emerald-600">{c.paidAmountDisplay}</span>
+                              </p>
+                            </div>
+                            <span className="px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-black font-mono">
+                              DUE: {c.balanceAmountDisplay}
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => openBalanceModal(c)}
+                            className="w-full py-2.5 rounded-xl bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-600 hover:to-amber-700 text-white text-xs font-extrabold shadow-md flex items-center justify-center gap-2 cursor-pointer"
+                          >
+                            <Wallet className="w-4 h-4" />
+                            <span>Pay Balance / Installment Now</span>
+                          </button>
+                        </div>
+                      ))}
                     </div>
                   </div>
-                ))}
-              </div>
+                )}
+
+                <div className="space-y-3">
+                  <h3 className="text-sm font-extrabold text-slate-800 uppercase tracking-wider">
+                    Verified Payment Receipts ({studentPayments.length})
+                  </h3>
+
+                  {studentPayments.length === 0 ? (
+                    <div className="glass-card rounded-3xl p-8 border border-slate-200 bg-white text-center space-y-2">
+                      <CreditCard className="w-9 h-9 text-slate-300 mx-auto" />
+                      <p className="text-sm font-bold text-slate-700">No Razorpay payment receipts found yet.</p>
+                      <p className="text-xs text-slate-500">Payments completed through Razorpay will appear here automatically.</p>
+                    </div>
+                  ) : (
+                    <div className="glass-card rounded-3xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left border-collapse">
+                          <thead>
+                            <tr className="bg-slate-50 border-b border-slate-200 text-[10px] font-extrabold text-slate-500 uppercase tracking-wider">
+                              <th className="py-3 px-4">Course</th>
+                              <th className="py-3 px-4">Paid Amount</th>
+                              <th className="py-3 px-4">Type</th>
+                              <th className="py-3 px-4">Balance After</th>
+                              <th className="py-3 px-4">Razorpay IDs</th>
+                              <th className="py-3 px-4">Date</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-100 text-xs">
+                            {studentPayments.map((p) => (
+                              <tr key={p.id} className="hover:bg-slate-50/70">
+                                <td className="py-3 px-4 font-bold text-slate-900">{p.courseTitle}</td>
+                                <td className="py-3 px-4 font-mono font-black text-emerald-600">{p.amountDisplay}</td>
+                                <td className="py-3 px-4">
+                                  <span className="px-2 py-0.5 rounded-full bg-orange-50 text-orange-700 border border-orange-200 text-[10px] font-black">
+                                    {p.paymentType}
+                                  </span>
+                                </td>
+                                <td className="py-3 px-4 font-mono font-bold text-slate-700">{p.remainingBalanceDisplay}</td>
+                                <td className="py-3 px-4 font-mono text-[11px] text-slate-600">
+                                  <div>Pay: {p.paymentId}</div>
+                                  <div className="text-slate-400">Order: {p.orderId}</div>
+                                </td>
+                                <td className="py-3 px-4 font-mono text-[11px] text-slate-500">
+                                  {p.paidAt ? new Date(p.paidAt).toLocaleString() : 'N/A'}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </>
             )}
           </div>
         )}
@@ -543,6 +873,156 @@ export default function StudentDashboard() {
         )}
 
       </section>
+
+      {/* PAY BALANCE / INSTALLMENT MODAL */}
+      {balanceModalCourse && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/65 backdrop-blur-md animate-in fade-in">
+          <div className="relative w-full max-w-lg bg-white border border-slate-200 rounded-3xl shadow-2xl p-6 sm:p-8 space-y-5">
+            <button
+              type="button"
+              onClick={() => setBalanceModalCourse(null)}
+              className="absolute top-5 right-5 text-slate-400 hover:text-slate-800 p-1.5 rounded-xl hover:bg-slate-100 transition-colors cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            <div className="border-b border-slate-100 pb-3 space-y-1 pr-8">
+              <span className="px-3 py-0.5 rounded-full bg-orange-100 text-orange-700 text-[10px] font-extrabold uppercase tracking-wider border border-orange-200">
+                Course Balance Installment
+              </span>
+              <h3 className="text-xl font-black text-slate-900 pt-1">{balanceModalCourse.title}</h3>
+              <p className="text-xs text-slate-500 font-medium">
+                Remaining Balance:{' '}
+                <strong className="text-orange-600 font-mono">
+                  ₹{(Number(balanceModalCourse.balanceAmount) || 0).toLocaleString('en-IN')}
+                </strong>
+              </p>
+            </div>
+
+            {balanceError && (
+              <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{balanceError}</span>
+              </div>
+            )}
+
+            <form onSubmit={handlePayBalanceSubmit} className="space-y-4">
+              <div className="rounded-2xl bg-slate-50 border border-slate-200 p-4 space-y-1.5 text-xs">
+                <div className="flex justify-between">
+                  <span className="text-slate-500 font-semibold">Total Course Fee:</span>
+                  <span className="font-mono font-bold text-slate-900">{balanceModalCourse.totalFeeDisplay}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500 font-semibold">Paid So Far:</span>
+                  <span className="font-mono font-bold text-emerald-600">{balanceModalCourse.paidAmountDisplay}</span>
+                </div>
+                <div className="flex justify-between pt-1.5 border-t border-slate-200">
+                  <span className="text-slate-800 font-extrabold">Remaining Balance:</span>
+                  <span className="font-mono font-black text-orange-600">{balanceModalCourse.balanceAmountDisplay}</span>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setBalancePayOption('FULL_BALANCE');
+                    setBalanceError('');
+                  }}
+                  className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                    balancePayOption === 'FULL_BALANCE'
+                      ? 'bg-orange-50/60 border-orange-500 ring-2 ring-orange-500/20'
+                      : 'bg-white border-slate-200 hover:border-slate-300'
+                  }`}
+                >
+                  <span className="text-xs font-extrabold text-slate-900 block">Pay Full Balance</span>
+                  <span className="text-xs font-mono font-black text-orange-600">
+                    {balanceModalCourse.balanceAmountDisplay}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setBalancePayOption('PARTIAL');
+                    setBalanceError('');
+                  }}
+                  className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                    balancePayOption === 'PARTIAL'
+                      ? 'bg-orange-50/60 border-orange-500 ring-2 ring-orange-500/20'
+                      : 'bg-white border-slate-200 hover:border-slate-300'
+                  }`}
+                >
+                  <span className="text-xs font-extrabold text-slate-900 block">Custom Installment</span>
+                  <span className="text-[11px] text-slate-500 font-medium">Enter partial amount</span>
+                </button>
+              </div>
+
+              {balancePayOption === 'PARTIAL' && (
+                <div className="space-y-2">
+                  <label className="block text-xs font-bold text-slate-700">
+                    Enter Installment Amount (₹
+                    {Math.min(500, Number(balanceModalCourse.balanceAmount) || 0).toLocaleString('en-IN')} –{' '}
+                    {balanceModalCourse.balanceAmountDisplay})
+                  </label>
+                  <div className="relative">
+                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-black text-slate-500">₹</span>
+                    <input
+                      type="number"
+                      min={Math.min(500, Number(balanceModalCourse.balanceAmount) || 0)}
+                      max={Number(balanceModalCourse.balanceAmount) || 0}
+                      step="1"
+                      value={balanceCustomAmount}
+                      onChange={(e) => {
+                        setBalanceCustomAmount(e.target.value);
+                        setBalanceError('');
+                      }}
+                      className="w-full pl-8 pr-4 py-2.5 bg-slate-50 border border-slate-300 focus:border-orange-500 rounded-xl text-sm font-mono font-black text-slate-900 outline-none"
+                    />
+                  </div>
+                </div>
+              )}
+
+              <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs text-slate-600 font-semibold">
+                <span className="flex items-center gap-2">
+                  <ShieldCheck className="w-4 h-4 text-emerald-600" /> Secured by Razorpay Checkout
+                </span>
+                <Lock className="w-3.5 h-3.5 text-slate-400" />
+              </div>
+
+              <button
+                type="submit"
+                disabled={payingBalance || verifyingBalance}
+                className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-600 hover:to-amber-700 text-white font-extrabold text-sm shadow-lg shadow-orange-500/25 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70"
+              >
+                {verifyingBalance ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Verifying Installment...</span>
+                  </>
+                ) : payingBalance ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Opening Razorpay...</span>
+                  </>
+                ) : (
+                  <>
+                    <CreditCard className="w-4 h-4" />
+                    <span>
+                      Pay ₹
+                      {(balancePayOption === 'PARTIAL'
+                        ? Math.max(0, Math.round(Number(balanceCustomAmount) || 0))
+                        : Number(balanceModalCourse.balanceAmount) || 0
+                      ).toLocaleString('en-IN')}{' '}
+                      Now
+                    </span>
+                  </>
+                )}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

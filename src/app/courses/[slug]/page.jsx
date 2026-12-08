@@ -70,7 +70,7 @@ function CourseDetailsContent() {
     if (actionParam === 'enroll') {
       actionTriggeredRef.current = true;
       const timer = setTimeout(() => {
-        enrollInCourse(course.title);
+        enrollInCourse(course);
       }, 200);
       return () => clearTimeout(timer);
     } else if (actionParam === 'test') {
@@ -179,10 +179,10 @@ function CourseDetailsContent() {
                 ) : (
                   <button
                     type="button"
-                    onClick={() => enrollInCourse(course.title)}
+                    onClick={() => enrollInCourse(course)}
                     className="w-full py-3.5 rounded-2xl text-sm font-extrabold text-white bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-600 hover:to-amber-700 shadow-lg shadow-orange-500/25 transition-all transform hover:-translate-y-0.5 cursor-pointer"
                   >
-                    Enroll Now
+                    Enroll &amp; Pay Online
                   </button>
                 )}
 

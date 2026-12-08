@@ -11,14 +11,14 @@ export async function GET(request) {
   try {
     const users = await query(`
       SELECT u.id, u.name, u.email, u.joined_date, u.created_at
-      FROM users u
+      FROM noolbytes_users u
       WHERE u.role = 'student'
       ORDER BY u.created_at DESC
     `);
 
-    const enrollments = await query('SELECT * FROM enrollments');
-    const certificates = await query('SELECT * FROM certificates');
-    const assessments = await query('SELECT * FROM user_assessments');
+    const enrollments = await query('SELECT * FROM noolbytes_enrollments');
+    const certificates = await query('SELECT * FROM noolbytes_certificates');
+    const assessments = await query('SELECT * FROM noolbytes_user_assessments');
 
     const students = users.map((u) => {
       const userEmail = u.email.toLowerCase();

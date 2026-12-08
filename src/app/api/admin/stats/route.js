@@ -10,17 +10,27 @@ export async function GET(request) {
   if (!auth.authorized) return auth.response;
 
   try {
-    const [userCount] = await query("SELECT COUNT(*) AS total FROM users WHERE role = 'student'");
-    const [courseCount] = await query("SELECT COUNT(*) AS total FROM courses");
-    const [batchCount] = await query("SELECT COUNT(*) AS total FROM batches");
-    const [enrollmentCount] = await query("SELECT COUNT(*) AS total FROM enrollments");
-    const [quizCourseCount] = await query("SELECT COUNT(DISTINCT course_id) AS total FROM quiz_questions");
-    const [quizAttemptCount] = await query("SELECT COUNT(*) AS total FROM user_assessments");
-    const [passedCount] = await query("SELECT COUNT(*) AS total FROM user_assessments WHERE score >= (total * 0.7)");
-    const [failedCount] = await query("SELECT COUNT(*) AS total FROM user_assessments WHERE score < (total * 0.7)");
-    const [certCount] = await query("SELECT COUNT(*) AS total FROM certificates WHERE status = 'ISSUED'");
-    const [reviewCount] = await query("SELECT COUNT(*) AS total FROM testimonials");
-    const [avgRating] = await query("SELECT AVG(rating) AS avg_rate FROM testimonials WHERE status = 'approved'");
+    const [userCount] = await query("SELECT COUNT(*) AS total FROM noolbytes_users WHERE role = 'student'");
+    const [courseCount] = await query("SELECT COUNT(*) AS total FROM noolbytes_courses");
+    const [batchCount] = await query("SELECT COUNT(*) AS total FROM noolbytes_batches");
+    const [enrollmentCount] = await query("SELECT COUNT(*) AS total FROM noolbytes_enrollments");
+    const [quizCourseCount] = await query("SELECT COUNT(DISTINCT course_id) AS total FROM noolbytes_quiz_questions");
+    const [quizAttemptCount] = await query("SELECT COUNT(*) AS total FROM noolbytes_user_assessments");
+    const [passedCount] = await query("SELECT COUNT(*) AS total FROM noolbytes_user_assessments WHERE score >= (total * 0.7)");
+    const [failedCount] = await query("SELECT COUNT(*) AS total FROM noolbytes_user_assessments WHERE score < (total * 0.7)");
+    const [certCount] = await query("SELECT COUNT(*) AS total FROM noolbytes_certificates WHERE status = 'ISSUED'");
+    const [reviewCount] = await query("SELECT COUNT(*) AS total FROM noolbytes_testimonials");
+    const [avgRating] = await query("SELECT AVG(rating) AS avg_rate FROM noolbytes_testimonials WHERE status = 'approved'");
+
+    let totalPayments = 0;
+    let totalRevenue = 0;
+    try {
+      const paymentRows = await query("SELECT amount FROM noolbytes_payments WHERE status = 'PAID'");
+      if (Array.isArray(paymentRows)) {
+        totalPayments = paymentRows.length;
+        totalRevenue = paymentRows.reduce((acc, r) => acc + (Number(r.amount) || 0), 0);
+      }
+    } catch (e) {}
 
     return NextResponse.json({
       totalStudents: Number(userCount?.total) || 0,
@@ -33,7 +43,9 @@ export async function GET(request) {
       failedStudents: Number(failedCount?.total) || 0,
       certificatesIssued: Number(certCount?.total) || 0,
       reviewsReceived: Number(reviewCount?.total) || 0,
-      avgReviewRating: avgRating?.avg_rate ? Number(avgRating.avg_rate).toFixed(1) : '5.0'
+      avgReviewRating: avgRating?.avg_rate ? Number(avgRating.avg_rate).toFixed(1) : '5.0',
+      totalPayments,
+      totalRevenue
     });
   } catch (err) {
     console.error('[API] GET /api/admin/stats error:', err);

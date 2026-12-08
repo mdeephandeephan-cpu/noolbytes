@@ -240,9 +240,9 @@ export default function Courses() {
                       ) : (
                         <button
                           type="button"
-                          onClick={() => enrollInCourse(course.title, unlocked || null)}
+                          onClick={() => enrollInCourse(course, unlocked || null)}
                           className="col-span-2 sm:col-span-1 py-2.5 px-2 rounded-xl text-xs font-extrabold text-white bg-slate-900 hover:bg-slate-800 transition-colors shadow-sm flex items-center justify-center gap-1 cursor-pointer"
-                          title="Enroll directly in this course"
+                          title="View course details and pay online to enroll"
                         >
                           <span className="truncate">Enroll Now</span>
                         </button>

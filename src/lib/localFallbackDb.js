@@ -12,7 +12,7 @@ function createInitialData() {
 
   return {
     _meta: { nextId: 100 },
-    users: [
+    noolbytes_users: [
       {
         id: 'adm_001',
         name: 'Admin Deephan',
@@ -34,7 +34,7 @@ function createInitialData() {
         created_at: '2026-02-01T00:00:00.000Z'
       }
     ],
-    courses: COURSES.map((c, idx) => ({
+    noolbytes_courses: COURSES.map((c, idx) => ({
       id: c.id,
       title: c.title,
       slug: c.slug,
@@ -55,7 +55,7 @@ function createInitialData() {
       outcomes: JSON.stringify(c.outcomes || []),
       created_at: new Date(Date.UTC(2026, 0, 1 + idx)).toISOString()
     })),
-    batches: [
+    noolbytes_batches: [
       {
         id: '2026-B1',
         name: 'Python Mastery — Morning Batch',
@@ -81,7 +81,7 @@ function createInitialData() {
         created_at: '2026-02-01T00:00:00.000Z'
       }
     ],
-    batch_students: [
+    noolbytes_batch_students: [
       {
         id: 1,
         batch_id: '2026-B1',
@@ -90,7 +90,7 @@ function createInitialData() {
         created_at: '2026-02-01T00:00:00.000Z'
       }
     ],
-    enrollments: [
+    noolbytes_enrollments: [
       {
         id: 1,
         student_name: 'Priya Sharma',
@@ -101,11 +101,16 @@ function createInitialData() {
         batch_id: '2026-B1',
         discount_applied: 'None',
         final_price: '₹4,999',
+        total_fee: 4999,
+        paid_amount: 4999,
+        balance_amount: 0,
+        payment_status: 'PAID',
+        installment_count: 1,
         status: 'ENROLLED',
         created_at: '2026-02-01T00:00:00.000Z'
       }
     ],
-    certificates: CERTIFICATES.map((c, idx) => ({
+    noolbytes_certificates: CERTIFICATES.map((c, idx) => ({
       id: c.certificateId,
       student_name: c.studentName,
       student_email: c.studentEmail || null,
@@ -118,7 +123,7 @@ function createInitialData() {
       instructor: c.instructor || 'M. DEEPHAN',
       created_at: new Date(Date.UTC(2026, 1, 1 + idx)).toISOString()
     })),
-    testimonials: TESTIMONIALS.map((t, idx) => ({
+    noolbytes_testimonials: TESTIMONIALS.map((t, idx) => ({
       id: t.id || idx + 1,
       name: t.name,
       role: t.role,
@@ -131,14 +136,15 @@ function createInitialData() {
       date: t.date || 'March 2026',
       created_at: new Date(Date.UTC(2026, 2, 1 + idx)).toISOString()
     })),
-    quiz_questions: [],
-    user_assessments: [],
-    password_resets: [],
-    contact_inquiries: [],
-    career_applications: [],
-    college_training_requests: [],
-    corporate_training_requests: [],
-    workshop_registrations: []
+    noolbytes_quiz_questions: [],
+    noolbytes_user_assessments: [],
+    noolbytes_password_resets: [],
+    noolbytes_contact_inquiries: [],
+    noolbytes_career_applications: [],
+    noolbytes_college_training_requests: [],
+    noolbytes_corporate_training_requests: [],
+    noolbytes_workshop_registrations: [],
+    noolbytes_payments: []
   };
 }
 
@@ -151,13 +157,40 @@ function loadStore() {
     if (fs.existsSync(DB_FILE_PATH)) {
       const raw = fs.readFileSync(DB_FILE_PATH, 'utf8');
       const parsed = JSON.parse(raw);
-      if (parsed && Array.isArray(parsed.users)) {
+      if (parsed && Array.isArray(parsed.users) && !Array.isArray(parsed.noolbytes_users)) {
+        const legacyTables = [
+          'users',
+          'courses',
+          'batches',
+          'batch_students',
+          'enrollments',
+          'certificates',
+          'testimonials',
+          'quiz_questions',
+          'user_assessments',
+          'password_resets',
+          'contact_inquiries',
+          'career_applications',
+          'college_training_requests',
+          'corporate_training_requests',
+          'workshop_registrations',
+          'payments'
+        ];
+        for (const t of legacyTables) {
+          if (Array.isArray(parsed[t])) {
+            parsed[`noolbytes_${t}`] = parsed[t];
+            delete parsed[t];
+          }
+        }
+        saveStore(parsed);
+      }
+      if (parsed && Array.isArray(parsed.noolbytes_users)) {
         const envAdminEmail = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
         const envAdminPassword = (process.env.ADMIN_PASSWORD || '').trim();
         if (envAdminEmail && envAdminPassword) {
-          const existingEnvAdmin = parsed.users.find((u) => (u.email || '').toLowerCase() === envAdminEmail);
+          const existingEnvAdmin = parsed.noolbytes_users.find((u) => (u.email || '').toLowerCase() === envAdminEmail);
           if (!existingEnvAdmin) {
-            parsed.users.push({
+            parsed.noolbytes_users.push({
               id: 'adm_env',
               name: 'Administrator',
               email: envAdminEmail,
@@ -181,8 +214,8 @@ function loadStore() {
   const seeded = createInitialData();
   const envAdminEmail = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
   const envAdminPassword = (process.env.ADMIN_PASSWORD || '').trim();
-  if (envAdminEmail && envAdminPassword && !seeded.users.some((u) => (u.email || '').toLowerCase() === envAdminEmail)) {
-    seeded.users.push({
+  if (envAdminEmail && envAdminPassword && !seeded.noolbytes_users.some((u) => (u.email || '').toLowerCase() === envAdminEmail)) {
+    seeded.noolbytes_users.push({
       id: 'adm_env',
       name: 'Administrator',
       email: envAdminEmail,
@@ -407,14 +440,14 @@ export function executeFallbackQuery(rawSql, params = []) {
   }
 
   // Special JOIN query for /api/student/batches
-  if (/FROM\s+batches\s+b\s+INNER\s+JOIN\s+batch_students\s+bs/i.test(sql)) {
+  if (/FROM\s+noolbytes_batches\s+b\s+INNER\s+JOIN\s+noolbytes_batch_students\s+bs/i.test(sql)) {
     const targetEmail = String(params[0] || '').trim().toLowerCase();
     const assignedBatchIds = new Set(
-      getTable(store, 'batch_students')
+      getTable(store, 'noolbytes_batch_students')
         .filter((bs) => String(bs.student_email || '').trim().toLowerCase() === targetEmail)
         .map((bs) => bs.batch_id)
     );
-    return getTable(store, 'batches')
+    return getTable(store, 'noolbytes_batches')
       .filter((b) => assignedBatchIds.has(b.id))
       .sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')))
       .map((b) => ({ ...b }));

@@ -19,7 +19,7 @@ export async function POST(request) {
     }
 
     // 1. Fetch batch information
-    const batches = await query('SELECT * FROM batches WHERE id = ? LIMIT 1', [batchId]);
+    const batches = await query('SELECT * FROM noolbytes_batches WHERE id = ? LIMIT 1', [batchId]);
     if (!batches || batches.length === 0) {
       return NextResponse.json({ success: false, message: `Batch "${batchId}" not found.` }, { status: 404 });
     }
@@ -40,7 +40,7 @@ export async function POST(request) {
     }
 
     // 2. Fetch all students assigned to this batch
-    const students = await query('SELECT * FROM batch_students WHERE batch_id = ?', [batchId]);
+    const students = await query('SELECT * FROM noolbytes_batch_students WHERE batch_id = ?', [batchId]);
 
     if (!students || students.length === 0) {
       return NextResponse.json({

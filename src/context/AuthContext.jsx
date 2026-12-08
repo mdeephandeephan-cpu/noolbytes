@@ -113,6 +113,31 @@ export function AuthProvider({ children }) {
     }
   };
 
+  const addAssessmentResult = (assessmentObj) => {
+    let currentUser = user;
+    if (!currentUser && typeof window !== 'undefined') {
+      try {
+        const saved = localStorage.getItem('noolbytes_user');
+        if (saved) currentUser = JSON.parse(saved);
+      } catch (e) {}
+    }
+    if (!currentUser || !assessmentObj) return;
+
+    const existing = Array.isArray(currentUser.assessments) ? currentUser.assessments : [];
+    const targetTrack = String(assessmentObj.track || '').toLowerCase();
+    const alreadyExists = existing.some((a) => String(a.track || '').toLowerCase() === targetTrack);
+    if (alreadyExists) return;
+
+    const updatedUser = {
+      ...currentUser,
+      assessments: [assessmentObj, ...existing]
+    };
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('noolbytes_user', JSON.stringify(updatedUser));
+    }
+    setUser(updatedUser);
+  };
+
   const logout = () => {
     if (typeof window !== 'undefined') {
       localStorage.removeItem('noolbytes_user');
@@ -122,12 +147,12 @@ export function AuthProvider({ children }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, mounted, loginStudent, registerStudent, addEnrolledCourse, loginAdmin, logout }}>
+    <AuthContext.Provider value={{ user, mounted, loginStudent, registerStudent, addEnrolledCourse, addAssessmentResult, loginAdmin, logout }}>
       {children}
     </AuthContext.Provider>
   );
 }
 
 export function useAuth() {
-  return useContext(AuthContext) || { user: null, mounted: false, loginStudent: () => {}, registerStudent: () => {}, addEnrolledCourse: () => {}, loginAdmin: () => {}, logout: () => {} };
+  return useContext(AuthContext) || { user: null, mounted: false, loginStudent: () => {}, registerStudent: () => {}, addEnrolledCourse: () => {}, addAssessmentResult: () => {}, loginAdmin: () => {}, logout: () => {} };
 }

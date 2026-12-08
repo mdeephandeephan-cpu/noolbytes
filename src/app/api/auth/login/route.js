@@ -24,7 +24,7 @@ export async function POST(request) {
 
     let rows = [];
     try {
-      rows = await query('SELECT * FROM users WHERE LOWER(email) = ? LIMIT 1', [cleanEmail]);
+      rows = await query('SELECT * FROM noolbytes_users WHERE LOWER(email) = ? LIMIT 1', [cleanEmail]);
     } catch (dbErr) {
       console.error('[API] /api/auth/login DB lookup error:', dbErr);
       return NextResponse.json(
@@ -63,7 +63,7 @@ export async function POST(request) {
     if (!isHashedPassword(user.password)) {
       try {
         const hashed = hashPassword(cleanPassword);
-        await query('UPDATE users SET password = ? WHERE id = ?', [hashed, user.id]);
+        await query('UPDATE noolbytes_users SET password = ? WHERE id = ?', [hashed, user.id]);
       } catch (upgradeErr) {
         console.warn('[API] /api/auth/login password upgrade warning:', upgradeErr.message || upgradeErr);
       }
@@ -74,12 +74,17 @@ export async function POST(request) {
     let assessments = [];
 
     try {
-      const enrollRows = await query('SELECT * FROM enrollments WHERE LOWER(student_email) = ?', [cleanEmail]);
+      const enrollRows = await query('SELECT * FROM noolbytes_enrollments WHERE LOWER(student_email) = ?', [cleanEmail]);
       if (Array.isArray(enrollRows)) {
         enrolledCourses = enrollRows.map((e) => ({
           id: e.course_id,
           title: e.course_title,
-          batch: e.batch_id || '2026-B1'
+          batch: e.batch_id || '2026-B1',
+          totalFee: Number(e.total_fee) || 0,
+          paidAmount: Number(e.paid_amount) || 0,
+          balanceAmount: Number(e.balance_amount) || 0,
+          paymentStatus: e.payment_status || 'PAID',
+          installmentCount: Number(e.installment_count) || 1
         }));
       }
     } catch (e) {
@@ -87,7 +92,7 @@ export async function POST(request) {
     }
 
     try {
-      const certRows = await query('SELECT * FROM certificates WHERE LOWER(student_email) = ?', [cleanEmail]);
+      const certRows = await query('SELECT * FROM noolbytes_certificates WHERE LOWER(student_email) = ?', [cleanEmail]);
       if (Array.isArray(certRows)) {
         certificates = certRows.map((c) => ({
           id: c.id,
@@ -104,7 +109,7 @@ export async function POST(request) {
     }
 
     try {
-      const assessRows = await query('SELECT * FROM user_assessments WHERE LOWER(user_email) = ? ORDER BY id DESC', [cleanEmail]);
+      const assessRows = await query('SELECT * FROM noolbytes_user_assessments WHERE LOWER(user_email) = ? ORDER BY id DESC', [cleanEmail]);
       if (Array.isArray(assessRows)) {
         assessments = assessRows.map((a) => ({
           track: a.track,

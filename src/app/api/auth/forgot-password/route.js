@@ -20,10 +20,10 @@ export async function POST(request) {
 
     const cleanEmail = email.trim().toLowerCase();
 
-    // 0. Ensure password_resets table exists in MySQL database
+    // 0. Ensure noolbytes_password_resets table exists in MySQL database
     try {
       await query(`
-        CREATE TABLE IF NOT EXISTS password_resets (
+        CREATE TABLE IF NOT EXISTS noolbytes_password_resets (
           id BIGINT AUTO_INCREMENT PRIMARY KEY,
           user_id VARCHAR(64) NOT NULL,
           email VARCHAR(191) NOT NULL,
@@ -37,10 +37,10 @@ export async function POST(request) {
       console.warn('[RESET] Table check warning:', tblErr.message || tblErr);
     }
 
-    // 1. Verify student account in MySQL users table
+    // 1. Verify student account in MySQL noolbytes_users table
     let users = [];
     try {
-      users = await query('SELECT * FROM users WHERE LOWER(email) = ? LIMIT 1', [cleanEmail]);
+      users = await query('SELECT * FROM noolbytes_users WHERE LOWER(email) = ? LIMIT 1', [cleanEmail]);
     } catch (dbErr) {
       console.warn('[RESET] DB lookup error:', dbErr.message || dbErr);
     }
@@ -69,9 +69,9 @@ export async function POST(request) {
 
     // Invalidate existing unused tokens & save new token hash to MySQL
     try {
-      await query(`UPDATE password_resets SET used = 'USED' WHERE LOWER(email) = ? AND used = 'UNUSED'`, [cleanEmail]);
+      await query(`UPDATE noolbytes_password_resets SET used = 'USED' WHERE LOWER(email) = ? AND used = 'UNUSED'`, [cleanEmail]);
       await query(
-        `INSERT INTO password_resets (user_id, email, token_hash, expires_at, used) VALUES (?, ?, ?, ?, 'UNUSED')`,
+        `INSERT INTO noolbytes_password_resets (user_id, email, token_hash, expires_at, used) VALUES (?, ?, ?, ?, 'UNUSED')`,
         [user.id, cleanEmail, tokenHash, mysqlExpiry]
       );
     } catch (saveErr) {

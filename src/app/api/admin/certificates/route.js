@@ -8,7 +8,7 @@ export const revalidate = 0;
 async function ensureTable() {
   try {
     await query(`
-      CREATE TABLE IF NOT EXISTS certificates (
+      CREATE TABLE IF NOT EXISTS noolbytes_certificates (
         id VARCHAR(64) PRIMARY KEY,
         student_name VARCHAR(255) NOT NULL,
         student_email VARCHAR(191),
@@ -36,7 +36,7 @@ export async function GET(request) {
 
   try {
     await ensureTable();
-    const rows = await query('SELECT * FROM certificates ORDER BY created_at DESC');
+    const rows = await query('SELECT * FROM noolbytes_certificates ORDER BY created_at DESC');
     dbCerts = (Array.isArray(rows) ? rows : []).map((c) => ({
       id: c.id,
       student: c.student_name,
@@ -97,13 +97,13 @@ export async function POST(request) {
       try {
         let rows = [];
         if (customId) {
-          rows = await query('SELECT * FROM certificates WHERE id = ? LIMIT 1', [customId]);
+          rows = await query('SELECT * FROM noolbytes_certificates WHERE id = ? LIMIT 1', [customId]);
         }
         if ((!rows || rows.length === 0) && cleanEmail) {
-          rows = await query('SELECT * FROM certificates WHERE LOWER(student_email) = ? AND LOWER(course_name) = ? LIMIT 1', [cleanEmail, cleanCourse.toLowerCase()]);
+          rows = await query('SELECT * FROM noolbytes_certificates WHERE LOWER(student_email) = ? AND LOWER(course_name) = ? LIMIT 1', [cleanEmail, cleanCourse.toLowerCase()]);
         }
         if ((!rows || rows.length === 0)) {
-          rows = await query('SELECT * FROM certificates WHERE LOWER(student_name) = ? AND LOWER(course_name) = ? LIMIT 1', [cleanName.toLowerCase(), cleanCourse.toLowerCase()]);
+          rows = await query('SELECT * FROM noolbytes_certificates WHERE LOWER(student_name) = ? AND LOWER(course_name) = ? LIMIT 1', [cleanName.toLowerCase(), cleanCourse.toLowerCase()]);
         }
 
         if (rows && rows.length > 0) {
@@ -159,7 +159,7 @@ export async function POST(request) {
     // Save to MySQL database
     try {
       await query(
-        `INSERT INTO certificates (id, student_name, student_email, course_name, batch, issue_date, duration, grade, status, instructor) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO noolbytes_certificates (id, student_name, student_email, course_name, batch, issue_date, duration, grade, status, instructor) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [newId, cleanName, cleanEmail || null, cleanCourse, batch || '2026-B1', dateStr, '10 Weeks (80 Hours)', grade || 'Distinction (90%+)', status || 'ISSUED', 'M.DEEPHAN']
       );
       console.log(`[API] Certificate ${newId} inserted into MySQL for ${cleanName}`);
@@ -196,7 +196,7 @@ export async function PUT(request) {
     if (match) match.status = status;
 
     try {
-      await query('UPDATE certificates SET status = ? WHERE id = ?', [status, id]);
+      await query('UPDATE noolbytes_certificates SET status = ? WHERE id = ?', [status, id]);
     } catch (dbErr) {
       console.warn('[API] PUT /api/admin/certificates status warning:', dbErr.message || dbErr);
     }
@@ -220,7 +220,7 @@ export async function DELETE(request) {
     store.certificates = store.certificates.filter(c => c.id !== id);
 
     try {
-      await query('DELETE FROM certificates WHERE id = ?', [id]);
+      await query('DELETE FROM noolbytes_certificates WHERE id = ?', [id]);
     } catch (dbErr) {
       console.warn('[API] DELETE /api/admin/certificates delete warning:', dbErr.message || dbErr);
     }

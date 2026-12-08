@@ -36,7 +36,7 @@ export async function POST(request) {
     // 2. Persist to MySQL database
     try {
       await query(`
-        CREATE TABLE IF NOT EXISTS contact_inquiries (
+        CREATE TABLE IF NOT EXISTS noolbytes_contact_inquiries (
           id BIGINT AUTO_INCREMENT PRIMARY KEY,
           name VARCHAR(255) NOT NULL,
           email VARCHAR(191) NOT NULL,
@@ -49,7 +49,7 @@ export async function POST(request) {
       `);
 
       const result = await query(
-        `INSERT INTO contact_inquiries (name, email, phone, subject, message, status) VALUES (?, ?, ?, ?, ?, 'unread')`,
+        `INSERT INTO noolbytes_contact_inquiries (name, email, phone, subject, message, status) VALUES (?, ?, ?, ?, ?, 'unread')`,
         [cleanName, cleanEmail, cleanPhone, cleanSubject, cleanMessage]
       );
       if (result?.insertId) memRecord.id = result.insertId;

@@ -18,8 +18,8 @@ export async function GET(request) {
     // Query batches where student is enrolled
     const rows = await query(`
       SELECT b.id, b.name, b.course_id, b.course_title, b.start_date, b.end_date, b.status, b.gmeet_link, b.gmeet_expires_at
-      FROM batches b
-      INNER JOIN batch_students bs ON b.id = bs.batch_id
+      FROM noolbytes_batches b
+      INNER JOIN noolbytes_batch_students bs ON b.id = bs.batch_id
       WHERE LOWER(bs.student_email) = ?
       ORDER BY b.created_at DESC
     `, [cleanEmail]);

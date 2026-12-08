@@ -20,7 +20,7 @@ export async function GET(request) {
   const courseId = searchParams.get('courseId');
 
   try {
-    let sql = 'SELECT * FROM quiz_questions';
+    let sql = 'SELECT * FROM noolbytes_quiz_questions';
     const params = [];
 
     if (courseId) {
@@ -82,7 +82,7 @@ export async function POST(request) {
     }
 
     const result = await query(
-      `INSERT INTO quiz_questions (course_id, question, option_a, option_b, option_c, option_d, correct_option) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO noolbytes_quiz_questions (course_id, question, option_a, option_b, option_c, option_d, correct_option) VALUES (?, ?, ?, ?, ?, ?, ?)`,
       [courseId || 'python-programming', question, optionA, optionB, optionC, optionD, Number(correctOption) || 0]
     );
 
@@ -107,7 +107,7 @@ export async function PUT(request) {
     if (!id) return NextResponse.json({ success: false, message: 'Missing question ID' }, { status: 400 });
 
     await query(
-      `UPDATE quiz_questions SET course_id = ?, question = ?, option_a = ?, option_b = ?, option_c = ?, option_d = ?, correct_option = ? WHERE id = ?`,
+      `UPDATE noolbytes_quiz_questions SET course_id = ?, question = ?, option_a = ?, option_b = ?, option_c = ?, option_d = ?, correct_option = ? WHERE id = ?`,
       [courseId, question, optionA, optionB, optionC, optionD, Number(correctOption) || 0, id]
     );
 
@@ -127,7 +127,7 @@ export async function DELETE(request) {
     const id = searchParams.get('id');
     if (!id) return NextResponse.json({ error: 'Missing question ID' }, { status: 400 });
 
-    await query('DELETE FROM quiz_questions WHERE id = ?', [id]);
+    await query('DELETE FROM noolbytes_quiz_questions WHERE id = ?', [id]);
     return NextResponse.json({ success: true, message: 'Quiz question deleted from MySQL database' });
   } catch (err) {
     console.error('[API] DELETE /api/quiz error:', err);

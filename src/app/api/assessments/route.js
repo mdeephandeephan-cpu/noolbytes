@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { query } from '@/lib/db';
+import { requireAuth } from '@/lib/auth';
 import { ASSESSMENT_QUESTIONS, TRACK_BASE_PRICES } from '@/data/assessmentQuestions';
 
 function resolveTrackKey(courseId = '', track = '') {
@@ -13,9 +14,46 @@ function resolveTrackKey(courseId = '', track = '') {
 }
 
 export async function POST(request) {
+  const auth = requireAuth(request);
+  if (!auth.authorized) return auth.response;
+  if (auth.user.role === 'admin') {
+    return NextResponse.json({ success: false, message: 'Please sign in with a student account to take assessments.' }, { status: 403 });
+  }
+
   try {
     const body = await request.json();
-    const { userEmail, courseId, track, answers, score: clientScore, total: clientTotal, discount: clientDiscount, basePrice: clientBasePrice, finalPrice: clientFinalPrice } = body || {};
+    const { courseId, track, answers, score: clientScore, total: clientTotal, discount: clientDiscount, basePrice: clientBasePrice, finalPrice: clientFinalPrice } = body || {};
+    const userEmail = auth.user.email;
+    const trackName = track || 'Python Programming';
+
+    // Check if student already completed assessment for this track (no retakes allowed)
+    try {
+      const existingRows = await query(
+        'SELECT * FROM noolbytes_user_assessments WHERE LOWER(user_email) = ? AND LOWER(track) = ? ORDER BY id DESC LIMIT 1',
+        [userEmail.toLowerCase(), trackName.trim().toLowerCase()]
+      );
+      if (Array.isArray(existingRows) && existingRows.length > 0) {
+        const prev = existingRows[0];
+        const discMatch = String(prev.discount || '').match(/(\d+)/);
+        const pct = discMatch ? Number(discMatch[1]) || 0 : 0;
+        const baseNum = Number(String(prev.base_price || '').replace(/[^0-9]/g, '')) || 4999;
+        const finalNum = Number(String(prev.final_price || '').replace(/[^0-9]/g, '')) || baseNum;
+        return NextResponse.json({
+          success: true,
+          alreadyTaken: true,
+          id: prev.id,
+          gradedResult: {
+            score: prev.score,
+            total: prev.total,
+            discountPercent: pct,
+            discountAmount: `₹${Math.max(0, baseNum - finalNum).toLocaleString('en-IN')}`,
+            basePrice: prev.base_price,
+            finalPrice: prev.final_price
+          },
+          message: 'Assessment already completed for this course.'
+        });
+      }
+    } catch (e) {}
 
     let correctCount = Number(clientScore) || 0;
     let totalCount = Number(clientTotal) || 15;
@@ -28,7 +66,7 @@ export async function POST(request) {
       let answerKey = null;
       try {
         if (courseId) {
-          const rows = await query('SELECT correct_option FROM quiz_questions WHERE course_id = ? ORDER BY id ASC', [courseId]);
+          const rows = await query('SELECT correct_option FROM noolbytes_quiz_questions WHERE course_id = ? ORDER BY id ASC', [courseId]);
           if (Array.isArray(rows) && rows.length > 0) {
             answerKey = rows.map((r) => r.correct_option);
           }
@@ -63,8 +101,8 @@ export async function POST(request) {
     let insertId = null;
     try {
       const result = await query(
-        `INSERT INTO user_assessments (user_email, track, score, total, discount, base_price, final_price) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-        [userEmail || 'guest@noolbytes.com', track || 'Python Programming', correctCount, totalCount, discountStr, basePriceStr, finalPriceStr]
+        `INSERT INTO noolbytes_user_assessments (user_email, track, score, total, discount, base_price, final_price) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        [userEmail, trackName, correctCount, totalCount, discountStr, basePriceStr, finalPriceStr]
       );
       insertId = result?.insertId || null;
     } catch (dbErr) {

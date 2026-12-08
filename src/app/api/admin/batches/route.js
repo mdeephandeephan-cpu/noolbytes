@@ -1,15 +1,16 @@
 import { NextResponse } from 'next/server';
-import { query } from '@/lib/db';
+import { query, ensureTableColumns } from '@/lib/db';
 import { requireAdmin } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
-// Ensure batches and batch_students tables have required columns
+// Ensure noolbytes_batches and noolbytes_batch_students tables have required columns
 async function ensureBatchTables() {
+  if (global._noolbytesBatchesSchemaReady) return;
   try {
     await query(`
-      CREATE TABLE IF NOT EXISTS batches (
+      CREATE TABLE IF NOT EXISTS noolbytes_batches (
         id VARCHAR(64) PRIMARY KEY,
         name VARCHAR(255) NOT NULL,
         course_id VARCHAR(64) NOT NULL,
@@ -23,16 +24,13 @@ async function ensureBatchTables() {
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
     `);
 
-    // Add gmeet columns if table was created previously without them
-    try {
-      await query(`ALTER TABLE batches ADD COLUMN gmeet_link VARCHAR(255) NULL`);
-    } catch (e) {}
-    try {
-      await query(`ALTER TABLE batches ADD COLUMN gmeet_expires_at VARCHAR(64) NULL`);
-    } catch (e) {}
+    await ensureTableColumns('noolbytes_batches', [
+      { name: 'gmeet_link', definition: 'VARCHAR(255) NULL' },
+      { name: 'gmeet_expires_at', definition: 'VARCHAR(64) NULL' }
+    ]);
 
     await query(`
-      CREATE TABLE IF NOT EXISTS batch_students (
+      CREATE TABLE IF NOT EXISTS noolbytes_batch_students (
         id BIGINT AUTO_INCREMENT PRIMARY KEY,
         batch_id VARCHAR(64) NOT NULL,
         student_email VARCHAR(191) NOT NULL,
@@ -40,6 +38,7 @@ async function ensureBatchTables() {
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
     `);
+    global._noolbytesBatchesSchemaReady = true;
   } catch (err) {
     console.warn('[BATCH TABLE INIT WARNING]:', err.message || err);
   }
@@ -51,8 +50,8 @@ export async function GET(request) {
 
   try {
     await ensureBatchTables();
-    const batches = await query('SELECT * FROM batches ORDER BY created_at DESC');
-    const batchStudents = await query('SELECT * FROM batch_students');
+    const batches = await query('SELECT * FROM noolbytes_batches ORDER BY created_at DESC');
+    const batchStudents = await query('SELECT * FROM noolbytes_batch_students');
 
     const result = (batches || []).map((b) => {
       const studentsInBatch = (batchStudents || []).filter(bs => bs.batch_id === b.id);
@@ -96,13 +95,13 @@ export async function POST(request) {
     const batchId = id?.trim() || `2026-B${Math.floor(100 + Math.random() * 900)}`;
 
     // Check if batch ID already exists
-    const existing = await query('SELECT id FROM batches WHERE id = ?', [batchId]);
+    const existing = await query('SELECT id FROM noolbytes_batches WHERE id = ?', [batchId]);
     if (existing && existing.length > 0) {
       return NextResponse.json({ success: false, message: `Batch ID "${batchId}" already exists.` }, { status: 400 });
     }
 
     await query(
-      `INSERT INTO batches (id, name, course_id, course_title, start_date, end_date, status, gmeet_link, gmeet_expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO noolbytes_batches (id, name, course_id, course_title, start_date, end_date, status, gmeet_link, gmeet_expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         batchId,
         name.trim(),
@@ -122,7 +121,7 @@ export async function POST(request) {
         if (s.email && s.email.trim()) {
           try {
             await query(
-              `INSERT INTO batch_students (batch_id, student_email, student_name) VALUES (?, ?, ?)`,
+              `INSERT INTO noolbytes_batch_students (batch_id, student_email, student_name) VALUES (?, ?, ?)`,
               [batchId, s.email.trim().toLowerCase(), s.name?.trim() || 'Student']
             );
           } catch (e) {
@@ -155,7 +154,7 @@ export async function PUT(request) {
     // Sub-Action: Remove student from batch
     if (action === 'remove_student' || removeStudentEmail) {
       const emailToRemove = (removeStudentEmail || studentEmail || '').trim().toLowerCase();
-      await query('DELETE FROM batch_students WHERE batch_id = ? AND LOWER(student_email) = ?', [id, emailToRemove]);
+      await query('DELETE FROM noolbytes_batch_students WHERE batch_id = ? AND LOWER(student_email) = ?', [id, emailToRemove]);
       return NextResponse.json({ success: true, message: 'Student removed from batch.' });
     }
 
@@ -165,10 +164,10 @@ export async function PUT(request) {
         if (s.email && s.email.trim()) {
           const cleanEmail = s.email.trim().toLowerCase();
           // Avoid duplicate assignment
-          const exists = await query('SELECT id FROM batch_students WHERE batch_id = ? AND LOWER(student_email) = ?', [id, cleanEmail]);
+          const exists = await query('SELECT id FROM noolbytes_batch_students WHERE batch_id = ? AND LOWER(student_email) = ?', [id, cleanEmail]);
           if (!exists || exists.length === 0) {
             await query(
-              `INSERT INTO batch_students (batch_id, student_email, student_name) VALUES (?, ?, ?)`,
+              `INSERT INTO noolbytes_batch_students (batch_id, student_email, student_name) VALUES (?, ?, ?)`,
               [id, cleanEmail, s.name?.trim() || 'Student']
             );
           }
@@ -180,10 +179,10 @@ export async function PUT(request) {
     // Sub-Action: Add single student to batch
     if (studentEmail && !action) {
       const cleanEmail = studentEmail.trim().toLowerCase();
-      const exists = await query('SELECT id FROM batch_students WHERE batch_id = ? AND LOWER(student_email) = ?', [id, cleanEmail]);
+      const exists = await query('SELECT id FROM noolbytes_batch_students WHERE batch_id = ? AND LOWER(student_email) = ?', [id, cleanEmail]);
       if (!exists || exists.length === 0) {
         await query(
-          `INSERT INTO batch_students (batch_id, student_email, student_name) VALUES (?, ?, ?)`,
+          `INSERT INTO noolbytes_batch_students (batch_id, student_email, student_name) VALUES (?, ?, ?)`,
           [id, cleanEmail, studentName?.trim() || 'Student']
         );
       }
@@ -193,7 +192,7 @@ export async function PUT(request) {
     // Sub-Action: Update GMeet Link and Expiry
     if (action === 'update_gmeet' || gmeetLink !== undefined || gmeetExpiresAt !== undefined) {
       await query(
-        `UPDATE batches SET gmeet_link = ?, gmeet_expires_at = ? WHERE id = ?`,
+        `UPDATE noolbytes_batches SET gmeet_link = ?, gmeet_expires_at = ? WHERE id = ?`,
         [gmeetLink?.trim() || null, gmeetExpiresAt?.trim() || null, id]
       );
       return NextResponse.json({ success: true, message: 'GMeet details updated successfully.' });
@@ -201,7 +200,7 @@ export async function PUT(request) {
 
     // Default: Update batch general details
     await query(
-      `UPDATE batches SET name = ?, status = ? WHERE id = ?`,
+      `UPDATE noolbytes_batches SET name = ?, status = ? WHERE id = ?`,
       [name, status, id]
     );
 
@@ -221,8 +220,8 @@ export async function DELETE(request) {
     const id = searchParams.get('id');
     if (!id) return NextResponse.json({ error: 'Missing Batch ID' }, { status: 400 });
 
-    await query('DELETE FROM batches WHERE id = ?', [id]);
-    await query('DELETE FROM batch_students WHERE batch_id = ?', [id]);
+    await query('DELETE FROM noolbytes_batches WHERE id = ?', [id]);
+    await query('DELETE FROM noolbytes_batch_students WHERE batch_id = ?', [id]);
     return NextResponse.json({ success: true });
   } catch (err) {
     console.error('[API] DELETE /api/admin/batches error:', err);

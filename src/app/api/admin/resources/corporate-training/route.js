@@ -15,7 +15,7 @@ export async function GET(request) {
   try {
     try {
       await query(`
-        CREATE TABLE IF NOT EXISTS corporate_training_requests (
+        CREATE TABLE IF NOT EXISTS noolbytes_corporate_training_requests (
           id BIGINT AUTO_INCREMENT PRIMARY KEY,
           name VARCHAR(255) NOT NULL,
           email VARCHAR(191) NOT NULL,
@@ -33,7 +33,7 @@ export async function GET(request) {
       console.warn('[API] /api/admin/resources/corporate-training table check warning:', tblErr.message || tblErr);
     }
 
-    const rows = await query('SELECT * FROM corporate_training_requests ORDER BY created_at DESC');
+    const rows = await query('SELECT * FROM noolbytes_corporate_training_requests ORDER BY created_at DESC');
     dbItems = (Array.isArray(rows) ? rows : []).map((r) => ({
       id: r.id,
       name: r.name,
@@ -78,7 +78,7 @@ export async function PUT(request) {
     if (match) match.status = status;
 
     try {
-      await query('UPDATE corporate_training_requests SET status = ? WHERE id = ?', [status, id]);
+      await query('UPDATE noolbytes_corporate_training_requests SET status = ? WHERE id = ?', [status, id]);
     } catch (dbErr) {
       console.warn('[API] PUT /api/admin/resources/corporate-training DB status warning:', dbErr.message || dbErr);
     }
@@ -103,7 +103,7 @@ export async function DELETE(request) {
     store.corporate = store.corporate.filter(m => m.id !== id && String(m.id) !== String(id));
 
     try {
-      await query('DELETE FROM corporate_training_requests WHERE id = ?', [id]);
+      await query('DELETE FROM noolbytes_corporate_training_requests WHERE id = ?', [id]);
     } catch (dbErr) {
       console.warn('[API] DELETE /api/admin/resources/corporate-training DB delete warning:', dbErr.message || dbErr);
     }

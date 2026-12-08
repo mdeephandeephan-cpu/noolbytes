@@ -40,8 +40,16 @@ export const api = {
   },
   getCourseBySlug: async (slug) => {
     if (!slug) return null;
+    const target = String(slug).trim().toLowerCase();
     const courses = await api.getCourses();
-    return courses.find((c) => c.slug === slug || c.id === slug) || null;
+    return (
+      courses.find((c) => {
+        const cSlug = String(c.slug || '').toLowerCase();
+        const cId = String(c.id || '').toLowerCase();
+        const cTitleSlug = String(c.title || '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+        return cSlug === target || cId === target || cTitleSlug === target;
+      }) || null
+    );
   },
   createCourse: async (courseData) => {
     const data = await fetchJson('/courses', {
@@ -256,8 +264,49 @@ export const api = {
       failedStudents: 0,
       certificatesIssued: 0,
       reviewsReceived: 0,
-      avgReviewRating: '5.0'
+      avgReviewRating: '5.0',
+      totalPayments: 0,
+      totalRevenue: 0
     };
+  },
+
+  // Razorpay Payments & Admin Payments Management
+  createPaymentOrder: async (orderPayload) => {
+    const data = await fetchJson('/payments/create-order', {
+      method: 'POST',
+      body: JSON.stringify(orderPayload)
+    });
+    return data || { success: false, message: 'Failed to create payment order' };
+  },
+  verifyPayment: async (verifyPayload) => {
+    const data = await fetchJson('/payments/verify', {
+      method: 'POST',
+      body: JSON.stringify(verifyPayload)
+    });
+    return data || { success: false, message: 'Failed to verify payment' };
+  },
+  getAdminPayments: async () => {
+    const data = await fetchJson('/admin/payments');
+    if (data && !data._httpError && Array.isArray(data.payments)) {
+      return data;
+    }
+    return {
+      payments: [],
+      summary: {
+        totalRevenue: 0,
+        totalRevenueDisplay: '₹0',
+        paidCount: 0,
+        createdCount: 0,
+        failedCount: 0,
+        totalCount: 0
+      }
+    };
+  },
+  deleteAdminPayment: async (id) => {
+    const data = await fetchJson(`/admin/payments?id=${encodeURIComponent(id)}`, {
+      method: 'DELETE'
+    });
+    return data || { success: false };
   },
 
   // Batches Management
@@ -316,6 +365,13 @@ export const api = {
   getStudentBatches: async (email) => {
     const data = await fetchJson(`/student/batches?email=${encodeURIComponent(email || '')}`);
     return Array.isArray(data) ? data : [];
+  },
+  getStudentEnrollments: async (email) => {
+    const data = await fetchJson(`/student/enrollments?email=${encodeURIComponent(email || '')}`);
+    if (data && !data._httpError && Array.isArray(data.enrollments)) {
+      return data;
+    }
+    return { enrollments: [], payments: [] };
   },
 
   // Enrollments & Workshops

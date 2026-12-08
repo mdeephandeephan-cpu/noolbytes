@@ -81,6 +81,43 @@ export async function query(sql, params) {
   }
 }
 
+export async function ensureTableColumns(tableName, columns) {
+  if (!tableName || !Array.isArray(columns) || columns.length === 0) return;
+  if (!dbConfig.host || !dbConfig.user || !dbConfig.database) return;
+  if (global._dbFallbackUntil && Date.now() < global._dbFallbackUntil) return;
+
+  if (!global._verifiedTableColumns) {
+    global._verifiedTableColumns = new Set();
+  }
+
+  const pending = columns.filter(
+    (col) => !global._verifiedTableColumns.has(`${tableName}:${col.name}`)
+  );
+  if (pending.length === 0) return;
+
+  try {
+    const existingRows = await query(
+      `SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?`,
+      [tableName]
+    );
+    if (!Array.isArray(existingRows) || existingRows.length === 0) return;
+
+    const existingNames = new Set(
+      existingRows.map((r) => String(r.COLUMN_NAME || r.column_name || '').toLowerCase())
+    );
+
+    for (const col of pending) {
+      const colKey = `${tableName}:${col.name}`;
+      if (!existingNames.has(col.name.toLowerCase())) {
+        await query(`ALTER TABLE \`${tableName}\` ADD COLUMN \`${col.name}\` ${col.definition}`);
+      }
+      global._verifiedTableColumns.add(colKey);
+    }
+  } catch (err) {
+    // Table may not exist yet or DB may be in fallback mode
+  }
+}
+
 export function getInMemoryStore() {
   return global._inMemorySubmissions;
 }

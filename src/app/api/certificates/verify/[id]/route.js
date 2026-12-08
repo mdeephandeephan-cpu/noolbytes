@@ -38,7 +38,7 @@ export async function GET(request, { params }) {
 
   // 2. Check MySQL database
   try {
-    const rows = await query('SELECT * FROM certificates WHERE UPPER(id) = ? LIMIT 1', [cleanId]);
+    const rows = await query('SELECT * FROM noolbytes_certificates WHERE UPPER(id) = ? LIMIT 1', [cleanId]);
     if (rows && rows.length > 0) {
       const c = rows[0];
       return NextResponse.json({

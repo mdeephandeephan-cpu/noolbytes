@@ -15,7 +15,7 @@ function safeJsonParse(value, fallback = []) {
 
 export async function GET() {
   try {
-    const rows = await query('SELECT * FROM courses ORDER BY created_at ASC');
+    const rows = await query('SELECT * FROM noolbytes_courses ORDER BY created_at ASC');
     if (!Array.isArray(rows) || rows.length === 0) {
       return NextResponse.json(COURSES);
     }
@@ -66,7 +66,7 @@ export async function POST(request) {
     const cleanSlug = courseId;
 
     await query(
-      `INSERT INTO courses (id, title, slug, level, duration, price, original_price, rating, enrolled_count, short_description, badge, technologies, overview, topics) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO noolbytes_courses (id, title, slug, level, duration, price, original_price, rating, enrolled_count, short_description, badge, technologies, overview, topics) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         courseId,
         title.trim(),
@@ -104,7 +104,7 @@ export async function PUT(request) {
     }
 
     await query(
-      `UPDATE courses SET title = ?, level = ?, duration = ?, price = ?, original_price = ?, short_description = ?, badge = ?, technologies = ? WHERE id = ?`,
+      `UPDATE noolbytes_courses SET title = ?, level = ?, duration = ?, price = ?, original_price = ?, short_description = ?, badge = ?, technologies = ? WHERE id = ?`,
       [
         title,
         level,
@@ -134,7 +134,7 @@ export async function DELETE(request) {
     const id = searchParams.get('id');
     if (!id) return NextResponse.json({ error: 'Missing course ID' }, { status: 400 });
 
-    await query('DELETE FROM courses WHERE id = ?', [id]);
+    await query('DELETE FROM noolbytes_courses WHERE id = ?', [id]);
     return NextResponse.json({ success: true, message: 'Course deleted from MySQL database' });
   } catch (err) {
     console.error('[API] /api/courses DELETE error:', err);

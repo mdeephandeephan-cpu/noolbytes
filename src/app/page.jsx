@@ -26,6 +26,7 @@ import {
 import { TESTIMONIALS } from '../data/mockData';
 import { api } from '../services/api';
 import WriteReviewModal from '../components/WriteReviewModal';
+import HomeCoursesPopup from '../components/HomeCoursesPopup';
 
 export default function Home() {
   const router = useRouter();
@@ -54,8 +55,28 @@ export default function Home() {
   const [activePipelineStep, setActivePipelineStep] = useState(2);
   const [testimonialIndex, setTestimonialIndex] = useState(0);
   const [isWriteReviewOpen, setIsWriteReviewOpen] = useState(false);
+  const [isCoursesPopupOpen, setIsCoursesPopupOpen] = useState(false);
   const [reviewsList, setReviewsList] = useState(TESTIMONIALS);
   const [activeJourneyStep, setActiveJourneyStep] = useState(0);
+
+  useEffect(() => {
+    if (user?.role === 'admin') return;
+    if (typeof window === 'undefined') return;
+    const alreadyDismissed = sessionStorage.getItem('noolbytes_home_popup_dismissed');
+    if (alreadyDismissed) return;
+
+    const timer = setTimeout(() => {
+      setIsCoursesPopupOpen(true);
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [user?.role]);
+
+  const handleCloseCoursesPopup = () => {
+    setIsCoursesPopupOpen(false);
+    if (typeof window !== 'undefined') {
+      sessionStorage.setItem('noolbytes_home_popup_dismissed', '1');
+    }
+  };
 
   const loadApprovedReviews = async () => {
     try {
@@ -560,6 +581,12 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      {/* Home Courses Redirect Popup */}
+      <HomeCoursesPopup
+        isOpen={isCoursesPopupOpen}
+        onClose={handleCloseCoursesPopup}
+      />
 
       {/* Write a Review Modal */}
       <WriteReviewModal

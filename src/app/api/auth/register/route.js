@@ -25,7 +25,7 @@ export async function POST(request) {
     }
 
     // Check if email already exists — never overwrite an existing user's credentials
-    const existing = await query('SELECT id FROM users WHERE LOWER(email) = ? LIMIT 1', [cleanEmail]);
+    const existing = await query('SELECT id FROM noolbytes_users WHERE LOWER(email) = ? LIMIT 1', [cleanEmail]);
     if (existing && existing.length > 0) {
       return NextResponse.json(
         { success: false, message: 'An account with this email already exists. Please sign in or reset your password.' },
@@ -38,7 +38,7 @@ export async function POST(request) {
     const hashedPassword = hashPassword(cleanPassword);
 
     await query(
-      `INSERT INTO users (id, name, email, password, role, joined_date) VALUES (?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO noolbytes_users (id, name, email, password, role, joined_date) VALUES (?, ?, ?, ?, ?, ?)`,
       [newId, cleanName, cleanEmail, hashedPassword, 'student', dateStr]
     );
 

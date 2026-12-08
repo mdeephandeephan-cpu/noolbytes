@@ -21,7 +21,7 @@ export async function POST(request) {
 
     // Avoid duplicate enrollment for the same student and course
     const existingEnroll = await query(
-      `SELECT id FROM enrollments WHERE LOWER(student_email) = ? AND (course_id = ? OR LOWER(course_title) = ?) LIMIT 1`,
+      `SELECT id FROM noolbytes_enrollments WHERE LOWER(student_email) = ? AND (course_id = ? OR LOWER(course_title) = ?) LIMIT 1`,
       [cleanEmail, resolvedCourseId, courseTitle.trim().toLowerCase()]
     );
 
@@ -35,18 +35,18 @@ export async function POST(request) {
     }
 
     const enrollResult = await query(
-      `INSERT INTO enrollments (student_name, student_email, student_phone, course_id, course_title, batch_id, discount_applied, final_price, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO noolbytes_enrollments (student_name, student_email, student_phone, course_id, course_title, batch_id, discount_applied, final_price, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [cleanName, cleanEmail, studentPhone || null, resolvedCourseId, courseTitle.trim(), selectedBatch, discountApplied || 'None', finalPrice || 'Base Fee', 'ENROLLED']
     );
 
-    // Ensure student user record exists in users table (with random hashed password if created here)
+    // Ensure student user record exists in noolbytes_users table (with random hashed password if created here)
     const dateStr = new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
-    const existingUser = await query('SELECT id FROM users WHERE LOWER(email) = ? LIMIT 1', [cleanEmail]);
+    const existingUser = await query('SELECT id FROM noolbytes_users WHERE LOWER(email) = ? LIMIT 1', [cleanEmail]);
     if (!existingUser || existingUser.length === 0) {
       const newUserId = `std_${Date.now()}`;
       const randomPassHash = hashPassword(crypto.randomBytes(16).toString('hex'));
       await query(
-        `INSERT INTO users (id, name, email, password, role, phone, joined_date) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO noolbytes_users (id, name, email, password, role, phone, joined_date) VALUES (?, ?, ?, ?, ?, ?, ?)`,
         [newUserId, cleanName, cleanEmail, randomPassHash, 'student', studentPhone || null, dateStr]
       );
     }
